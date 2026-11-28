@@ -12,7 +12,15 @@ final class Codec
 {
     public static function yaml(string $content, string $path = ''): array
     {
-        $value = @yaml_parse($content);
+        set_error_handler(static function (int $severity, string $message) use ($path): never {
+            $diagnostic = str_replace('during parsing', "during parsing file: '$path'", $message, $replacements);
+            throw new ConfigurationException($replacements > 0 ? $diagnostic : "Invalid YAML file: '$path'; $message");
+        });
+        try {
+            $value = yaml_parse($content);
+        } finally {
+            restore_error_handler();
+        }
         if (!is_array($value)) {
             throw new ConfigurationException("Invalid YAML: $path");
         }
@@ -36,7 +44,17 @@ final class Codec
             throw new ValidationException("Front matter missing: $path");
         }
 
-        return [self::yaml($matches[1], $path), $matches[2]];
+        try {
+            $header = self::yaml($matches[1], $path);
+        } catch (ConfigurationException $error) {
+            throw new ConfigurationException(
+                "Fehlerhafter YAML-Header in Datei: $path\n" . $error->getMessage(),
+                0,
+                $error,
+            );
+        }
+
+        return [$header, $matches[2]];
     }
 
     public static function emitFrontMatter(array $header, string $content): string

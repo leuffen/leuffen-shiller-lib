@@ -128,7 +128,13 @@ final class ShillerAiContextFactory
                 : 'Configured skills, templates, context files and system instructions are protected because they supply the AI with project rules and reference material. '
                     . 'A wider edit preset alone cannot remove this protection. A project administrator can opt in using ai.allow_protected_resource_writes in .shiller.yml. ')
             . 'The configuration file .shiller.yml remains protected, and user rules must be changed through their separate authorized filesystem. '
-            . 'If a requested edit is denied, explain the applicable restriction; do not attempt to bypass it.',
+            . 'If a requested edit is denied, explain the applicable restriction; do not attempt to bypass it. '
+            . 'When editing YAML (including front matter) or JSON, ensure valid quoting and escaping. '
+            . 'Always quote text values containing a colon (:) or other special characters. '
+            . 'For YAML (including front matter), prefer quoting all text values to avoid interpreting text as YAML syntax '
+            . 'or non-string types; use valid quoted scalars and escape embedded quotes correctly. '
+            . 'In JSON, always double-quote property names and string values, '
+            . 'and escape embedded double quotes, backslashes and control characters.',
         )];
         $contextFiles = $this->contextFiles($config, $additionalContextFiles, $requireContext);
         foreach ($contextFiles as $file) {
