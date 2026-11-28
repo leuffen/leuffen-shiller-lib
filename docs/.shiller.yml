@@ -64,6 +64,13 @@ ai:
   # Web-Tool für AI; true/false (Default). Anwendungen können die Nutzung weiter beschränken.
   web_access: false
 
+  # Opt-in: lokale Skills, Templates, Kontextdateien und Systemanweisungen
+  # über das Website-Dateisystem bearbeitbar machen (Default: false).
+  # Nur für vertrauenswürdige Entwicklungsprojekte aktivieren: Änderungen
+  # können das Verhalten späterer AI-Aufträge verändern. Das Edit-Preset,
+  # externe Ressourcen, .shiller.yml und der User-Rules-Schutz bleiben unverändert.
+  allow_protected_resource_writes: false
+
   # HTTP-Timeout in Sekunden (>0); Default: Harness-Client.
   # timeout: 90
 
