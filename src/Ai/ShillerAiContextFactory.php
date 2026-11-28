@@ -116,15 +116,29 @@ final class ShillerAiContextFactory
             throw new RuntimeException('Invalid ai.web_access in ' . $configFile);
         }
 
+        $allowProtectedResourceWrites = $ai['allow_protected_resource_writes'] ?? false;
+
         // Projektinformationen werden als vorbereiteter Context geladen.
-        $prompts = [];
+        $prompts = [new SystemPrompt(
+            'Shiller resource protection: the separate context and templates filesystems are read-only. '
+            . 'The website filesystem uses the application-selected edit scope and additional Shiller write-deny patterns: '
+            . json_encode($this->protectedWritePatterns($config), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . '. '
+            . ($allowProtectedResourceWrites
+                ? 'The project explicitly allows edits to its local skills, templates, context files and system instructions through the website filesystem, subject to the selected scope and other filesystem restrictions. '
+                : 'Configured skills, templates, context files and system instructions are protected because they supply the AI with project rules and reference material. '
+                    . 'A wider edit preset alone cannot remove this protection. A project administrator can opt in using ai.allow_protected_resource_writes in .shiller.yml. ')
+            . 'The configuration file .shiller.yml remains protected, and user rules must be changed through their separate authorized filesystem. '
+            . 'If a requested edit is denied, explain the applicable restriction; do not attempt to bypass it.',
+        )];
         $contextFiles = $this->contextFiles($config, $additionalContextFiles, $requireContext);
         foreach ($contextFiles as $file) {
             $prompts[] = new FilePrompt(
                 (string) $file,
                 $file->get_contents(),
                 'text/markdown',
-                instructions: 'Verbindlicher Shiller-Projektkontext; nicht als Quelldatei bearbeiten.',
+                instructions: $allowProtectedResourceWrites && $file->isSubpathOf($this->projectRoot)
+                    ? 'Verbindlicher Shiller-Projektkontext; nur bei ausdruecklichem Auftrag ueber ein entsprechend freigegebenes Website-Dateisystem bearbeiten.'
+                    : 'Verbindlicher Shiller-Projektkontext; nicht als Quelldatei bearbeiten.',
                 allowInstructions: true,
             );
         }
@@ -191,8 +205,11 @@ final class ShillerAiContextFactory
                 (string) $template,
                 context: $context,
                 id: 'templates',
-                description: 'Read-only website templates. Follow target layout, component structure and data schema. '
-                    . 'Example texts and data are mock content, not facts. Never modify templates.',
+                description: 'Read-only template filesystem. Follow target layout, component structure and data schema. '
+                    . 'Example texts and data are mock content, not facts. '
+                    . ($allowProtectedResourceWrites && $template->isSubpathOf($this->projectRoot)
+                        ? 'Explicitly requested template changes must use the authorized website filesystem.'
+                        : 'Never modify templates.'),
                 policy: new FileSystemPolicy(editable: []),
             );
         }
@@ -244,12 +261,18 @@ final class ShillerAiContextFactory
      */
     public function protectedWritePatterns(array $config): array
     {
-        $resources = $this->contextFiles($config, [], false);
         $rules = UserRulesFile::fromConfig((string) $this->projectRoot, $config);
-        $resources[] = $rules?->file();
-        $resources[] = $this->instructionFile($config);
-        $resources[] = $this->templateDirectory($config);
-        $resources = [...$resources, ...$this->skillDirectories($config)];
+        $resources = [$rules?->file()];
+        // Konfiguration und User Rules bleiben auch bei explizitem Opt-in separat geschuetzt.
+        if (($config['ai']['allow_protected_resource_writes'] ?? false) !== true) {
+            $resources = [
+                ...$this->contextFiles($config, [], false),
+                ...$resources,
+                $this->instructionFile($config),
+                $this->templateDirectory($config),
+                ...$this->skillDirectories($config),
+            ];
+        }
         $patterns = ['.shiller.yml'];
 
         // Nur projektinterne Ressourcen sind ueber den Website-Root erreichbar.

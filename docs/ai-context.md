@@ -69,6 +69,40 @@ Schreibbeschraenkungen in `FileSystemPolicy::writeIgnore` eingehen. So bleiben
 die separat registrierten Ressourcen auch bei breiten Website-Presets
 geschuetzt.
 
+### Geschützte Projektressourcen bewusst freigeben
+
+Standardmäßig bleiben konfigurierte Skill-Verzeichnisse, Templates,
+Kontextdateien und Systemanweisungen auch bei einem umfassenden
+Website-Edit-Preset schreibgeschützt. Für vertrauenswürdige
+Entwicklungsprojekte kann der Administrator dies in der Projektkonfiguration
+explizit ändern:
+
+```yaml
+ai:
+  allow_protected_resource_writes: true
+```
+
+Der Default ist `false`; nur der YAML-Boolean `true` aktiviert die Option.
+Bei aktivierter Option entfernt `getAiResourceWriteIgnore()` die zusätzlichen
+Schreibsperren für diese projektinternen Ressourcen. Ein Skill unter
+`AGENTS/` kann dann beispielsweise über das Website-Dateisystem geändert
+werden, sofern das vom Aufrufer gewählte Preset diesen Pfad freigibt.
+Die Option erlaubt dort auch Anlegen, Löschen und Verschieben, soweit die
+jeweilige Policy diese Operationen erlaubt. Sie gewährt selbst keine Rechte.
+
+Die separaten Context- und Template-Dateisysteme bleiben read-only.
+Externe Ressourcen, die Projektwurzel-Grenze und andere Schutzregeln der
+Anwendung bleiben unverändert. `.shiller.yml` bleibt geschützt, damit die
+AI die Option nicht selbst aktivieren kann. Die User-Rules-Datei bleibt
+ausschließlich über ihre eigene autorisierte Schnittstelle editierbar.
+
+**Sicherheit:** Änderungen an Skills, Kontext und Systemanweisungen können
+die Anweisungen späterer AI-Aufträge verändern. Die Option daher nur in
+vertrauenswürdigen Entwicklungsprojekten aktivieren und Änderungen prüfen.
+Der AI Harness erhält die aktuellen Shiller-Sperrmuster und eine Erklärung,
+warum diese Ressourcen geschützt sind. Ein breiteres Preset allein hebt
+die Shiller-Sperre nicht auf.
+
 Standalone-CLI-Workflows nutzen denselben internen Konfigurator und
 ergaenzen ihre eigenen Quellen und Basis-Skills. Explizite Workflow-Overrides
 bleiben auf den jeweiligen Workflow begrenzt.

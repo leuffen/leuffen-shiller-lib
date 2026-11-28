@@ -147,8 +147,11 @@ final class ShillerRepository
      * Liefert die aus der Shiller-Konfiguration abgeleiteten Schreibsperren.
      *
      * Diese Muster sind zusaetzlich zur auftragsbezogenen Website-Policy
-     * anzuwenden. Damit koennen separate Ressourcen nicht ueber einen
-     * breiteren Website-Root veraendert werden.
+     * anzuwenden. Standardmaessig bleiben separate Ressourcen auch bei einem
+     * breiten Website-Preset geschuetzt. Mit ai.allow_protected_resource_writes
+     * kann der Projektadministrator lokale Skills, Templates, Kontextdateien
+     * und Systemanweisungen von dieser zusaetzlichen Sperre ausnehmen.
+     * .shiller.yml und die User Rules bleiben separat geschuetzt.
      *
      * @return list<string> Muster fuer FileSystemPolicy::writeIgnore.
      * @throws \LogicException Bei nicht lokalem Projekt.

@@ -31,6 +31,12 @@ final class ProjectConfig
 
         self::adapterClass($config['adapter'] ?? null, $path);
 
+        $ai = $config['ai'] ?? [];
+        if (is_array($ai) && array_key_exists('allow_protected_resource_writes', $ai)
+            && !is_bool($ai['allow_protected_resource_writes'])) {
+            throw new ConfigurationException("Invalid ai.allow_protected_resource_writes in $path; expected true or false");
+        }
+
         return $config;
     }
 

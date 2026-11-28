@@ -94,6 +94,33 @@ final class ShillerAiContextFactoryTest extends TestCase
             );
             $fs->edit('docs/index.md', [['search' => 'Original', 'replacement' => 'Changed']]);
             self::assertSame('Changed', phore_file($root . '/docs/index.md')->get_contents());
+
+            // Explizites Opt-in lockert nur den zusaetzlichen Shiller-Ressourcenschutz.
+            $configFile = phore_file($root . '/.shiller.yml');
+            $configFile->set_contents($configFile->get_contents() . "  allow_protected_resource_writes: true\n");
+            $site = new ShillerRepository($root . '/docs', projectRoot: $root);
+            $policy = new FileSystemPolicy(
+                editable: ['*'],
+                creatable: ['*'],
+                deletable: ['*'],
+                movable: ['*'],
+                writeIgnore: $site->getAiResourceWriteIgnore(),
+            );
+            foreach (['brain.md', 'facts/brain.md', 'instructions.md', 'templates/index.md', 'skills/theme/SKILL.md'] as $path) {
+                self::assertTrue($policy->isEditable($path), $path);
+                self::assertTrue($policy->isCreatable($path), $path);
+                self::assertTrue($policy->isDeletable($path), $path);
+                self::assertTrue($policy->isMovable('docs/index.md', $path), $path);
+            }
+            self::assertFalse($policy->isEditable('.shiller.yml'));
+            self::assertFalse($policy->isEditable('rules.md'));
+            $narrowPolicy = new FileSystemPolicy(editable: ['docs/**'], writeIgnore: $site->getAiResourceWriteIgnore());
+            self::assertFalse($narrowPolicy->isEditable('skills/theme/SKILL.md'));
+
+            $configured = $site->configureAiHarness(new AiContext());
+            $fs = new AiFileSystem($root, context: $configured, id: 'website', policy: $policy);
+            $fs->edit('skills/theme/SKILL.md', [['search' => '# Rules', 'replacement' => '# Updated rules']]);
+            self::assertStringContainsString('# Updated rules', phore_file($root . '/skills/theme/SKILL.md')->get_contents());
         } finally {
             phore_dir($root)->rmDir(true);
         }
