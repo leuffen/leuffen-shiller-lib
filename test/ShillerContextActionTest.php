@@ -52,7 +52,7 @@ final class ShillerContextActionTest extends TestCase
         /** @var list<PhoreFile> $files */
         $files = $method->invoke($action);
         self::assertSame(['contact.md', 'team.md'], array_map(
-            static fn (PhoreFile $file): string => $file->getBasename(),
+            static fn(PhoreFile $file): string => $file->getBasename(),
             $files,
         ));
     }

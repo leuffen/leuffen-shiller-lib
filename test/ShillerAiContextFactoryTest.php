@@ -49,15 +49,15 @@ final class ShillerAiContextFactoryTest extends TestCase
             $prepared = (new ReflectionProperty(AiContext::class, 'prompts'))->getValue($configured);
             $payload = (new OpenAiPromptTypeConverter())->convert(array_values(array_filter(
                 $prepared,
-                static fn ($item): bool => $item instanceof PromptType,
+                static fn($item): bool => $item instanceof PromptType,
             )));
             $developerMessages = array_values(array_filter(
                 $payload['input'],
-                static fn (array $item): bool => ($item['role'] ?? null) === 'developer',
+                static fn(array $item): bool => ($item['role'] ?? null) === 'developer',
             ));
             $userMessages = array_values(array_filter(
                 $payload['input'],
-                static fn (array $item): bool => ($item['role'] ?? null) === 'user',
+                static fn(array $item): bool => ($item['role'] ?? null) === 'user',
             ));
             self::assertCount(1, $developerMessages);
             self::assertStringContainsString('Developer instructions', json_encode($developerMessages, JSON_THROW_ON_ERROR));
@@ -169,9 +169,9 @@ final class ShillerAiContextFactoryTest extends TestCase
                 providedContextFiles: ['brain.md', $root . '/facts/brain.md'],
             );
             $prepared = (new ReflectionProperty(AiContext::class, 'prompts'))->getValue($context);
-            $files = array_values(array_filter($prepared, static fn ($item): bool => $item instanceof FilePrompt));
+            $files = array_values(array_filter($prepared, static fn($item): bool => $item instanceof FilePrompt));
             self::assertSame([$root . '/retained.md'], array_map(
-                static fn (FilePrompt $prompt): string => $prompt->fileName,
+                static fn(FilePrompt $prompt): string => $prompt->fileName,
                 $files,
             ));
 
