@@ -3,10 +3,14 @@
 declare(strict_types=1);
 
 use Leuffen\Shiller\Access\ShillerRepository;
+use Leuffen\Shiller\Ai\ShillerAiContextFactory;
+use Phore\AiHarness\Client\OpenAI\OpenAiPromptTypeConverter;
 use Phore\AiHarness\FileSystem\AiFileSystem;
 use Phore\AiHarness\AiContext;
 use Phore\AiHarness\FileSystem\AiFileSystemToolSet;
 use Phore\AiHarness\FileSystem\FileSystemPolicy;
+use Phore\AiHarness\PromptType\FilePrompt;
+use Phore\AiHarness\PromptType\PromptType;
 use PHPUnit\Framework\TestCase;
 
 final class ShillerAiContextFactoryTest extends TestCase
@@ -33,13 +37,34 @@ final class ShillerAiContextFactoryTest extends TestCase
             phore_file($root . '/facts/brain.md')->set_contents('Additional facts');
             phore_file($root . '/templates/index.md')->set_contents('Mock template');
             phore_file($root . '/rules.md')->set_contents('User preferences');
-            phore_file($root . '/instructions.md')->set_contents('System instructions');
+            phore_file($root . '/instructions.md')->set_contents('Developer instructions');
 
             $site = new ShillerRepository($root . '/docs', projectRoot: $root);
             $original = new AiContext(options: ['model' => 'gpt-5-mini']);
             $configured = $site->configureAiHarness($original);
 
             self::assertSame($original, $configured);
+
+            // Den vorbereiteten Kontext ohne Provider-Aufruf in echte Request-Felder umwandeln.
+            $prepared = (new ReflectionProperty(AiContext::class, 'prompts'))->getValue($configured);
+            $payload = (new OpenAiPromptTypeConverter())->convert(array_values(array_filter(
+                $prepared,
+                static fn($item): bool => $item instanceof PromptType,
+            )));
+            $developerMessages = array_values(array_filter(
+                $payload['input'],
+                static fn(array $item): bool => ($item['role'] ?? null) === 'developer',
+            ));
+            $userMessages = array_values(array_filter(
+                $payload['input'],
+                static fn(array $item): bool => ($item['role'] ?? null) === 'user',
+            ));
+            self::assertCount(1, $developerMessages);
+            self::assertStringContainsString('Developer instructions', json_encode($developerMessages, JSON_THROW_ON_ERROR));
+            self::assertStringNotContainsString('Project facts', json_encode($developerMessages, JSON_THROW_ON_ERROR));
+            self::assertStringContainsString('User preferences', json_encode($userMessages, JSON_THROW_ON_ERROR));
+            self::assertStringContainsString('Shiller resource protection', $payload['instructions']);
+            self::assertStringNotContainsString('Developer instructions', $payload['instructions']);
             $tools = $configured->getToolSet(AiFileSystemToolSet::class);
             self::assertNull($tools->getFileSystem('website'));
             self::assertSame(['theme'], array_column($configured->skills()->list(), 'name'));
@@ -121,6 +146,47 @@ final class ShillerAiContextFactoryTest extends TestCase
             $fs = new AiFileSystem($root, context: $configured, id: 'website', policy: $policy);
             $fs->edit('skills/theme/SKILL.md', [['search' => '# Rules', 'replacement' => '# Updated rules']]);
             self::assertStringContainsString('# Updated rules', phore_file($root . '/skills/theme/SKILL.md')->get_contents());
+        } finally {
+            phore_dir($root)->rmDir(true);
+        }
+    }
+
+    public function testAlreadyProvidedContextFilesKeepTheirReadOnlyResources(): void
+    {
+        $root = sys_get_temp_dir() . '/shiller-provided-context-' . bin2hex(random_bytes(6));
+        phore_dir($root . '/facts')->mkdir();
+        try {
+            phore_file($root . '/.shiller.yml')->set_contents(
+                "version: 1.0\nadapter: jekyll-polyglot:1.0\n"
+                . "context_files: [brain.md, facts/brain.md, retained.md]\n",
+            );
+            phore_file($root . '/brain.md')->set_contents('Editable project context');
+            phore_file($root . '/facts/brain.md')->set_contents('Task reference');
+            phore_file($root . '/retained.md')->set_contents('Prepared reference');
+
+            $context = (new ShillerAiContextFactory($root))->configure(
+                new AiContext(),
+                providedContextFiles: ['brain.md', $root . '/facts/brain.md'],
+            );
+            $prepared = (new ReflectionProperty(AiContext::class, 'prompts'))->getValue($context);
+            $files = array_values(array_filter($prepared, static fn($item): bool => $item instanceof FilePrompt));
+            self::assertSame([$root . '/retained.md'], array_map(
+                static fn(FilePrompt $prompt): string => $prompt->fileName,
+                $files,
+            ));
+
+            // Ausgelassene Prompt-Inhalte bleiben lesbare, geschuetzte Ressourcen.
+            $tools = $context->getToolSet(AiFileSystemToolSet::class);
+            $resource = $tools->getFileSystem('context');
+            self::assertSame(['brain.md', 'retained.md'], $resource->describe()['files']);
+            self::assertSame(['brain.md'], $tools->getFileSystem('context-2')->describe()['files']);
+            self::assertStringContainsString('Editable project context', json_encode($resource->read('brain.md'), JSON_THROW_ON_ERROR));
+            try {
+                $resource->edit('brain.md', [['search' => null, 'replacement' => 'Forbidden']]);
+                self::fail('Already provided context resource became writable.');
+            } catch (RuntimeException $exception) {
+                self::assertStringContainsString('not editable', $exception->getMessage());
+            }
         } finally {
             phore_dir($root)->rmDir(true);
         }

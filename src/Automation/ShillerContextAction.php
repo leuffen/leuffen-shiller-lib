@@ -77,9 +77,9 @@ final class ShillerContextAction
      * State gespeichert ist. Eine explizite Quelle wird immer erneut
      * verarbeitet, damit ein neuer Fokus bewusst angewendet werden kann.
      *
-     * project.md und weitere aktive Markdown-Kontextdateien werden als
-     * bestehender Kontext mitgegeben. Geschrieben wird ausschliesslich
-     * project.md sowie nach erfolgreichem Lauf der Raw-State.
+     * project.md wird ausschliesslich als targetText uebergeben; weitere aktive
+     * Markdown-Kontextdateien werden einmal als Quellen geladen. Geschrieben wird
+     * ausschliesslich project.md sowie nach erfolgreichem Lauf der Raw-State.
      *
      * @param string|list<string>|null $source Dateien oder Verzeichnisse relativ zur Projektwurzel.
      * @param string $focus Optionaler Schwerpunkt fuer die Informationsuebernahme.
@@ -148,10 +148,8 @@ final class ShillerContextAction
                 (string) $contextFile,
                 $contextFile->get_contents(),
                 'text/markdown',
-                alias: $index === 0 ? 'currentProject' : 'existingContext' . $index,
-                instructions: $index === 0
-                    ? 'Bestehende project.md. Sie ist Vorlage und bereits gepflegter Projektkontext.'
-                    : 'Weiterer bereits gepflegter Projektkontext. Nicht als Ausgabe bearbeiten.',
+                alias: 'existingContext' . ($index + 1),
+                instructions: 'Weiterer bereits gepflegter Projektkontext. Nicht als Ausgabe bearbeiten.',
                 allowInstructions: true,
             );
         }
@@ -182,11 +180,20 @@ final class ShillerContextAction
             allowInstructions: true,
         );
 
+        // Bereits gelieferte Quellen und targetText nicht erneut im Startkontext laden.
+        $providedContextFiles = [(string) $this->projectFile];
+        foreach ($prompts as $prompt) {
+            if ($prompt instanceof FilePrompt) {
+                $providedContextFiles[] = $prompt->fileName;
+            }
+        }
+
         // Text-Edits nutzen dieselbe Cursor- und Callback-API wie adapt.
         $this->logger?->step('AI-Modell: {}', [$this->model === ShillerAiDefaults::MODEL ? 'project config/default' : $this->model]);
         $context = (new ShillerAiContextFactory((string) $this->projectRoot))->configure(
             new AiContext(),
             model: $this->model === ShillerAiDefaults::MODEL ? '' : $this->model,
+            providedContextFiles: $providedContextFiles,
         );
         $result = $context->text($prompts, input: $this->projectFile->get_contents());
         SharedWritePermissions::write($this->projectFile, $this->projectRoot, $result);
@@ -251,7 +258,7 @@ final class ShillerContextAction
      */
     private function activeContextFiles(): array
     {
-        $files = [$this->projectFile];
+        $files = [];
 
         foreach ($this->contextDirectory->listFiles(recursive: false, sort: 'path') as $file) {
             $relative = str_replace('\\', '/', (string) $file->getRelPath($this->contextDirectory));

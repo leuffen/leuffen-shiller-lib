@@ -9,8 +9,9 @@ use Leuffen\Shiller\Access\Helper\ProjectConfig;
 use Phore\AiHarness\AiContext;
 use Phore\AiHarness\FileSystem\AiFileSystem;
 use Phore\AiHarness\FileSystem\FileSystemPolicy;
+use Phore\AiHarness\PromptType\AiInstruction;
+use Phore\AiHarness\PromptType\DeveloperPrompt;
 use Phore\AiHarness\PromptType\FilePrompt;
-use Phore\AiHarness\PromptType\SystemPrompt;
 use Phore\AiHarness\ToolType\WebAccessTool;
 use Phore\FileSystem\Exception\FilesystemException;
 use Phore\FileSystem\PhoreDirectory;
@@ -66,10 +67,12 @@ final class ShillerAiContextFactory
      * @param bool $requireContext Fehlt Projektkontext, eine Exception werfen.
      * @param bool $requireSkills Fehlt das Skill-Verzeichnis, eine Exception werfen.
      * @param array<string, mixed>|null $projectConfig Bereits geladene Projektkonfiguration.
-     * @param string|null $instructionFile Optionale vertrauenswuerdige System-Anweisung relativ zur Projektwurzel.
+     * @param string|null $instructionFile Optionale dauerhafte Developer-Anweisung relativ zur Projektwurzel.
      * Runtime-Defaults werden aus ai.client, ai.timeout und
      * ai.connect_timeout der .shiller.yml gelesen.
      * @param bool $allowUserRulesEdit Explizite Freigabe fuer die einzelne User-Rules-Datei.
+     * @param list<string> $providedContextFiles Bereits als Task-Quelle oder Editierziel bereitgestellte Dateien.
+     * Diese Inhalte werden nicht erneut vorbereitet; Ressourcen und Schreibschutz bleiben registriert.
      * @return AiContext Dieselbe Instanz mit zentral registrierten Projektressourcen.
      * @throws FilesystemException Bei unlesbaren Konfigurations- oder Kontextdateien.
      * @throws RuntimeException Bei ungueltiger Konfiguration oder fehlenden Pflichtquellen.
@@ -91,6 +94,7 @@ final class ShillerAiContextFactory
         ?array $projectConfig = null,
         ?string $instructionFile = null,
         bool $allowUserRulesEdit = false,
+        array $providedContextFiles = [],
     ): AiContext {
         // Konfiguration wird am gebundenen Projekt-Root gelesen.
         $configFile = $this->projectRoot->withSubPath('.shiller.yml')->asFile();
@@ -118,14 +122,14 @@ final class ShillerAiContextFactory
 
         $allowProtectedResourceWrites = $ai['allow_protected_resource_writes'] ?? false;
 
-        // Projektinformationen werden als vorbereiteter Context geladen.
-        $prompts = [new SystemPrompt(
+        // Aktuelle Schutzregeln gelten auch bei Fortsetzung einer bestehenden Conversation.
+        $prompts = [new AiInstruction(
             'Shiller resource protection: the separate context and templates filesystems are read-only. '
             . 'The website filesystem uses the application-selected edit scope and additional Shiller write-deny patterns: '
             . json_encode($this->protectedWritePatterns($config), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . '. '
             . ($allowProtectedResourceWrites
-                ? 'The project explicitly allows edits to its local skills, templates, context files and system instructions through the website filesystem, subject to the selected scope and other filesystem restrictions. '
-                : 'Configured skills, templates, context files and system instructions are protected because they supply the AI with project rules and reference material. '
+                ? 'The project explicitly allows edits to its local skills, templates, context files and developer instructions through the website filesystem, subject to the selected scope and other filesystem restrictions. '
+                : 'Configured skills, templates, context files and developer instructions are protected because they supply the AI with project rules and reference material. '
                     . 'A wider edit preset alone cannot remove this protection. A project administrator can opt in using ai.allow_protected_resource_writes in .shiller.yml. ')
             . 'The configuration file .shiller.yml remains protected, and user rules must be changed through their separate authorized filesystem. '
             . 'If a requested edit is denied, explain the applicable restriction; do not attempt to bypass it. '
@@ -137,7 +141,15 @@ final class ShillerAiContextFactory
             . 'and escape embedded double quotes, backslashes and control characters.',
         )];
         $contextFiles = $this->contextFiles($config, $additionalContextFiles, $requireContext);
+        $providedPaths = [];
+        foreach ($providedContextFiles as $path) {
+            $providedPaths[(string) $this->resolveFile($path)] = true;
+        }
+        // Task-Quellen und Editierziele nicht als vorbereiteten Inhalt duplizieren.
         foreach ($contextFiles as $file) {
+            if (isset($providedPaths[(string) $file])) {
+                continue;
+            }
             $prompts[] = new FilePrompt(
                 (string) $file,
                 $file->get_contents(),
@@ -152,10 +164,10 @@ final class ShillerAiContextFactory
         if ($userRules !== null) {
             $prompts[] = $userRules->prompt();
         }
-        // Die konfigurierte System-Anweisung gilt fuer jeden Shiller-AI-Workflow.
+        // Dauerhafte Developer-Regeln werden beim Conversation-Start einmal angehaengt.
         $instruction = $this->instructionFile($config, $instructionFile);
         if ($instruction !== null) {
-            $prompts[] = new SystemPrompt($instruction->get_contents());
+            $prompts[] = new DeveloperPrompt($instruction->get_contents());
         }
         if ($selectedWebAccess) {
             $prompts[] = new WebAccessTool();
@@ -310,7 +322,7 @@ final class ShillerAiContextFactory
             $fs = new AiFileSystem(
                 context: $context,
                 id: $index === 0 ? 'context' : 'context-' . ($index + 1),
-                description: 'Read-only configured project context and system instructions.',
+                description: 'Read-only configured project context and developer instructions.',
                 policy: new FileSystemPolicy(editable: []),
             );
             foreach ($group as $file) {
