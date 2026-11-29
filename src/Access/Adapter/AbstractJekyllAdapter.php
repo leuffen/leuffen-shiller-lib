@@ -8,7 +8,7 @@ use Leuffen\Shiller\Access\Helper\Codec;
 use Leuffen\Shiller\Access\DTO\Document;
 use Leuffen\Shiller\Access\DTO\FileEntry;
 use Leuffen\Shiller\Access\Info\FileKind;
-use Leuffen\Shiller\Access\Exception\NotFoundException;
+use Leuffen\Shiller\Access\Exception\ValidationException;
 use Leuffen\Shiller\Access\DTO\PageTree;
 use Leuffen\Shiller\Access\DTO\ShillerTreeData;
 use Leuffen\Shiller\Access\DTO\SiteConfig;
@@ -219,30 +219,132 @@ abstract class AbstractJekyllAdapter implements Adapter
             : $url;
     }
 
+    /**
+     * Resolves a saved public URL to its actual Markdown or HTML source.
+     *
+     * Uses each adapter's getUrl() output, including explicit permalinks and
+     * language routes. Directory routes also accept their index.html form.
+     * A configured Polyglot language without a saved translation may resolve
+     * to the default-language source; the returned document keeps its language.
+     * Unsaved documents, published:false pages and internal templates are excluded.
+     * This read-only lookup neither creates files nor guesses IDs from URL slugs.
+     *
+     * @param string $url Absolute URL or site-relative path; authority, query and fragment are ignored.
+     * @return Document The unique saved source document for the requested route.
+     * @throws UrlNotResolvableException If the URL is invalid, unknown or ambiguous.
+     * @throws \Leuffen\Shiller\Access\Exception\ShillerException If a source or its configuration cannot be read.
+     * @example $document = $adapter->getDocumentByUrl('https://example.org/en/angebot/');
+     * @see Adapter::getUrl()
+     * @see \Leuffen\Shiller\Access\ShillerRepository::getDocumentByUrl()
+     */
     public function getDocumentByUrl(string $url): Document
     {
-        $path = parse_url($url, PHP_URL_PATH) ?: '/';
+        // Nur URL-Pfade normalisieren; kodierte Separatoren dürfen keine andere Quelle wählen.
+        $normalize = static function (string $value): ?string {
+            if ($value === '' || preg_match('/[\x00-\x1f\x7f]/', $value)) {
+                return null;
+            }
+            $parts = parse_url($value);
+            if (
+                $parts === false
+                || (!isset($parts['path']) && !isset($parts['host']))
+                || (isset($parts['scheme']) && !isset($parts['host']))
+            ) {
+                return null;
+            }
+            $path = $parts['path'] ?? '/';
+            if (preg_match('/%(?![0-9a-f]{2})|%(?:2f|5c)/i', $path)) {
+                return null;
+            }
+            $path = '/' . ltrim(rawurldecode($path), '/');
+            if (
+                preg_match('/[\x00-\x1f\x7f]/', $path)
+                || str_contains($path, '\\')
+                || preg_match('~(^|/)\.\.?(/|$)~', $path)
+            ) {
+                return null;
+            }
+            return $path;
+        };
+        $path = $normalize($url);
+        if ($path === null) {
+            throw new UrlNotResolvableException('Invalid URL path for document lookup');
+        }
+        $matchesRoute = static function (string $route, bool $directory) use ($path): bool {
+            if ($path === $route) {
+                return true;
+            }
+            $directoryPath = rtrim($route, '/') . '/';
+            return $directory && in_array(
+                $path,
+                [$directoryPath, rtrim($directoryPath, '/'), $directoryPath . 'index.html'],
+                true,
+            );
+        };
         $config = $this->loadConfig();
         $language = $config->defaultLanguage;
-
-        foreach ($config->languages as $candidateLanguage) {
+        foreach ($config->languages as $candidate) {
             if (
-                $candidateLanguage !== $config->defaultLanguage
-                && str_starts_with($path, '/' . $candidateLanguage . '/')
+                $candidate !== $config->defaultLanguage
+                && ($path === '/' . $candidate || str_starts_with($path, '/' . $candidate . '/'))
             ) {
-                $language = $candidateLanguage;
-                $path = substr($path, strlen($candidateLanguage) + 1);
+                $language = $candidate;
                 break;
             }
         }
 
-        $id = Codec::id(preg_replace('/\.html$/', '', $path) ?? $path);
+        // Der gespeicherte Sourcebestand liefert die Routen, nicht der URL-Slug.
+        $matches = [];
+        $fallbacks = [];
+        foreach ($this->all() as $source) {
+            if (!preg_match('/\.(md|html)$/D', $source)) {
+                continue;
+            }
+            try {
+                $reference = $this->resolveDocumentPath($source);
+                if (preg_match('~(^|/)[_.]~', $reference->id)) {
+                    continue;
+                }
+                $document = $this->readDoc(
+                    $reference->id,
+                    $reference->language,
+                    $source,
+                    $reference->language === $config->defaultLanguage,
+                );
+            } catch (ValidationException) {
+                // Statische Dateien ohne Front Matter und interne Dateien sind keine Seiten.
+                continue;
+            }
+            if (($document->header['published'] ?? true) === false) {
+                continue;
+            }
+            $route = $normalize($this->getUrl($document));
+            if ($route === null) {
+                continue;
+            }
+            $directory = str_ends_with($route, '/') || ($document->header['permalink'] ?? null) === '/';
+            if ($matchesRoute($route, $directory)) {
+                $matches[$source] = $reference;
+            }
 
-        try {
-            return $this->load($id, $language);
-        } catch (NotFoundException) {
-            throw new UrlNotResolvableException("URL not resolvable: $url");
+            // Nur eindeutig fehlende Polyglot-Übersetzungen verwenden die reale Standardsprache.
+            if (
+                $this instanceof JekyllPolyglotAdapterV1_0
+                && $language !== $config->defaultLanguage
+                && $document->language === $config->defaultLanguage
+                && $matchesRoute('/' . $language . $route, $directory)
+                && !$this->s()->exists($this->getSourcePath($document->id, $language))
+            ) {
+                $fallbacks[$source] = $reference;
+            }
         }
+        $matches += $fallbacks;
+        if (count($matches) !== 1) {
+            $reason = $matches ? 'Ambiguous URL' : 'URL not resolvable';
+            throw new UrlNotResolvableException("$reason: $path");
+        }
+        $reference = reset($matches);
+        return $this->load($reference->id, $reference->language);
     }
 
     public function delete(Document $document): void
