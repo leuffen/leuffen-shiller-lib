@@ -64,7 +64,7 @@ ai:
   # Web-Tool für AI; true/false (Default). Anwendungen können die Nutzung weiter beschränken.
   web_access: false
 
-  # Opt-in: lokale Skills, Templates, Kontextdateien und Systemanweisungen
+  # Opt-in: lokale Skills, Templates, Kontextdateien und Developer-Anweisungen
   # über das Website-Dateisystem bearbeitbar machen (Default: false).
   # Nur für vertrauenswürdige Entwicklungsprojekte aktivieren: Änderungen
   # können das Verhalten späterer AI-Aufträge verändern. Das Edit-Preset,
@@ -77,10 +77,11 @@ ai:
   # Connect-Timeout in Sekunden (>0); Default: Harness-Client.
   # connect_timeout: 12
 
-# --- Zusätzliche AI-Systemanweisung (bestehender Konfigurationsschlüssel) ---
+# --- Zusätzliche AI-Developer-Anweisung (bestehender Konfigurationsschlüssel) ---
 
 onsite_editor:
-  # Zusätzlicher SystemPrompt für konfigurierte AI-Kontexte; null/'' = aus.
+  # Dauerhafter DeveloperPrompt beim Conversation-Start; null/'' = aus.
+  # Bei geänderten Anweisungen eine neue Conversation beginnen.
   # instruction_file: .shiller-onsite-editor.md
   instruction_file: null
 

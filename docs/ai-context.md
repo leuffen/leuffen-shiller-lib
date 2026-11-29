@@ -31,9 +31,10 @@ ai:
 
 skills_dir akzeptiert weiterhin einen einzelnen String. Der Harness entdeckt
 alle Skills rekursiv; Skripte werden nicht freigegeben. Ohne Angabe gilt der
-bisherige ThemeJS2-Default. Das bestehende Konfigurationsfeld `onsite_editor.instruction_file` bleibt
-erhalten und gilt fuer alle konfigurierten AI-Kontexte. Die optionale Instruction-Datei wird relativ zur
-Projektwurzel aufgelöst und als SystemPrompt gesendet. Projektkontext aus
+bisherige ThemeJS2-Default. Das bestehende Konfigurationsfeld
+`onsite_editor.instruction_file` bleibt erhalten und gilt fuer alle konfigurierten
+AI-Kontexte. Die optionale Instruction-Datei wird relativ zur Projektwurzel
+aufgeloest und als dauerhafter `DeveloperPrompt` eingebunden. Projektkontext aus
 `context_files` (Dateipfad oder geordnete Liste) und die vorhandenen
 AI-Einstellungen bleiben aktiv. Ohne Feld wird nur eine vorhandene
 `.shiller-context.d/project.md` geladen. Andere Dateien werden nicht
@@ -54,7 +55,7 @@ $site->configureAiHarness($context);
 ```
 
 Der Context enthaelt danach Projektkontext, User Rules, Skills, konfigurierte
-System-Anweisungen und Runtime-/Web-Einstellungen. Die Instanz bleibt
+Developer-Anweisungen und Runtime-/Web-Einstellungen. Die Instanz bleibt
 unveraendert in ihrer Identitaet; es gibt keinen Clone. Die Methode
 registriert Templates und konfigurierte Kontextdateien als read-only
 Dateisysteme sowie die einzelne konfigurierte User-Rules-Datei.
@@ -69,10 +70,53 @@ Schreibbeschraenkungen in `FileSystemPolicy::writeIgnore` eingehen. So bleiben
 die separat registrierten Ressourcen auch bei breiten Website-Presets
 geschuetzt.
 
+### Nachrichten und Folgeaufrufe
+
+Shiller trennt dauerhafte Anwendungsregeln, aktuelle Aufrufregeln und
+Projektquellen. Die Zuordnung setzt einen aktuellen `phore/ai-harness`
+mit `DeveloperPrompt` und `AiInstruction` voraus.
+
+| Inhalt | Kanal und Lebensdauer |
+|---|---|
+| `onsite_editor.instruction_file` | `DeveloperPrompt`: eine Developer-Nachricht beim Start der Conversation. |
+| Aktuelle Ressourcenschutzregeln | `AiInstruction`: `instructions` bei jedem API-Aufruf erneut. |
+| `context_files`, User Rules | Benutzerkontext beim Start; Dateiinhalte werden nicht zu Developer-Regeln hochgestuft. |
+| Skill-Inhalte | Initial geladene Workflow-Skills als Benutzerkontext; weitere Skills und References als Ergebnis ihres Lade-Tools. |
+| Tool-Definitionen | Separates `tools`-Feld; der Harness stellt die aktuell registrierten Tools erneut bereit. |
+
+Bei Fortsetzung ueber `previous_response_id` bleibt der vorherige Verlauf
+verfuegbar. Vorbereitete Developer-Nachrichten und Projektquellen werden deshalb
+nicht erneut angehaengt. Das aufrufbezogene Feld `instructions` wird dagegen
+nicht automatisch uebernommen; der Harness sendet diese aktuellen Regeln
+einschliesslich des Ressourcenschutzes bei jedem Aufruf.
+
+Die Factory wird einmal auf dem frischen Context konfiguriert. Aenderungen
+an der dauerhaften Instruction-Datei erfordern eine neue Conversation oder
+ein ausdrueckliches Developer-Update durch die Anwendung. Ein erneutes
+Konfigurieren vor `resumeFromResponseId()` ersetzt keine bereits gespeicherte
+Developer-Nachricht. Aktuelle Projektfakten und User Rules werden bei Bedarf
+ueber ihre registrierten Dateisysteme erneut gelesen.
+
+Der Harness fuegt den Skill-Katalog als Developer-Nachricht am Anfang ein und
+aktualisiert ihn nur bei geaenderten Katalogdaten. Vollstaendige Skill-Dateien
+gehoeren nicht in jede Developer-Nachricht. Ein `initialLoad`-Workflow-Skill
+wird einmal zu Beginn geladen. `skill_load` und das Nachladen von References
+liefern Tool-Ergebnisse, aus denen keine weiteren Developer-Nachrichten
+erzeugt werden.
+
+Beim CLI-Befehl `context build` wird die bestehende `project.md` ausschliesslich
+als editierbarer `targetText` uebergeben. Bereits im Auftrag bereitgestellte
+Kontextdateien werden nicht nochmals in den vorbereiteten Kontext kopiert.
+Ihre registrierten read-only Dateisysteme und Schreibsperren bleiben erhalten.
+
+Siehe OpenAI-Dokumentation zu
+[Conversation State](https://developers.openai.com/api/docs/guides/conversation-state)
+und [Function Calling](https://developers.openai.com/api/docs/guides/function-calling).
+
 ### Geschützte Projektressourcen bewusst freigeben
 
 Standardmäßig bleiben konfigurierte Skill-Verzeichnisse, Templates,
-Kontextdateien und Systemanweisungen auch bei einem umfassenden
+Kontextdateien und Developer-Anweisungen auch bei einem umfassenden
 Website-Edit-Preset schreibgeschützt. Für vertrauenswürdige
 Entwicklungsprojekte kann der Administrator dies in der Projektkonfiguration
 explizit ändern:
@@ -96,7 +140,7 @@ Anwendung bleiben unverändert. `.shiller.yml` bleibt geschützt, damit die
 AI die Option nicht selbst aktivieren kann. Die User-Rules-Datei bleibt
 ausschließlich über ihre eigene autorisierte Schnittstelle editierbar.
 
-**Sicherheit:** Änderungen an Skills, Kontext und Systemanweisungen können
+**Sicherheit:** Änderungen an Skills, Kontext und Developer-Anweisungen können
 die Anweisungen späterer AI-Aufträge verändern. Die Option daher nur in
 vertrauenswürdigen Entwicklungsprojekten aktivieren und Änderungen prüfen.
 Der AI Harness erhält die aktuellen Shiller-Sperrmuster und eine Erklärung,
@@ -119,7 +163,7 @@ Script-Workarounds in Markdown.
 Mit `user_rules_file` wird eine einzelne Markdown-Datei in der Projektwurzel
 als dauerhafte Sammlung bestätigter Projektfakten und Benutzerregeln eingerichtet. Die Datei muss
 bereits existieren; ohne Eintrag oder mit `null` bleibt die Funktion aus.
-Verwende eine separate Regeldatei, keinen System-Prompt, Skill oder
+Verwende eine separate Regeldatei, keinen Developer-Prompt, Skill oder
 Konfigurationsdatei. Beispiel für ihren Inhalt:
 
 ```markdown

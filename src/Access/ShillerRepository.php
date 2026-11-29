@@ -120,7 +120,7 @@ final class ShillerRepository
     /**
      * Konfiguriert den uebergebenen AI Harness mit den AI-Einstellungen aus .shiller.yml.
      *
-     * Projektkontext (Brain), User Rules, Skills, SystemPrompt und konfigurierte
+     * Projektkontext (Brain), User Rules, Skills, DeveloperPrompt und konfigurierte
      * Runtime-/Web-Einstellungen werden auf derselben Instanz vorbereitet.
      * Templates und Kontextdateien werden lesend registriert, User Rules nur
      * bei expliziter Freigabe schreibend. Der Aufruf startet keine Conversation.
@@ -150,7 +150,7 @@ final class ShillerRepository
      * anzuwenden. Standardmaessig bleiben separate Ressourcen auch bei einem
      * breiten Website-Preset geschuetzt. Mit ai.allow_protected_resource_writes
      * kann der Projektadministrator lokale Skills, Templates, Kontextdateien
-     * und Systemanweisungen von dieser zusaetzlichen Sperre ausnehmen.
+     * und Developer-Anweisungen von dieser zusaetzlichen Sperre ausnehmen.
      * .shiller.yml und die User Rules bleiben separat geschuetzt.
      *
      * @return list<string> Muster fuer FileSystemPolicy::writeIgnore.

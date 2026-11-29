@@ -39,4 +39,21 @@ final class ShillerContextActionTest extends TestCase
 
         self::assertSame(['first.md', 'second.md'], $relativePaths);
     }
+
+    public function testActiveContextReferencesDoNotDuplicateTheEditableProject(): void
+    {
+        phore_file($this->dir . '/.shiller-context.d/team.md')->set_contents('Team facts');
+        phore_file($this->dir . '/.shiller-context.d/contact.md')->set_contents('Contact facts');
+        phore_file($this->dir . '/.shiller-context.d/project.rules.md')->set_contents('Build rules');
+        phore_file($this->dir . '/.shiller-context.d/notes.txt')->set_contents('Other source');
+        $action = new ShillerContextAction($this->dir, $this->dir . '/skill.md');
+        $method = new ReflectionMethod($action, 'activeContextFiles');
+
+        /** @var list<PhoreFile> $files */
+        $files = $method->invoke($action);
+        self::assertSame(['contact.md', 'team.md'], array_map(
+            static fn (PhoreFile $file): string => $file->getBasename(),
+            $files,
+        ));
+    }
 }

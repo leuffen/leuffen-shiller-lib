@@ -5,17 +5,17 @@ description: Konsolidiert neue Rohdaten in den bestehenden Shiller-Projektkontex
 
 # Shiller-Projektkontext aktualisieren
 
-Bearbeite ausschliesslich `targetText` als `project.md`. Die bereitgestellte
-`currentProject` ist gleichzeitig bestehender Projektkontext und Vorlage fuer
-Struktur, Detailgrad und Formulierungsstil. Weitere `existingContext`-Dateien
+Bearbeite ausschliesslich `targetText` als `project.md`. Sein vorhandener Inhalt
+ist gleichzeitig bestehender Projektkontext und Vorlage fuer Struktur,
+Detailgrad und Formulierungsstil. Weitere `existingContext`-Dateien
 dienen als bereits gepflegter Kontext, werden aber nicht als Ausgabe veraendert.
 
 ## Bestand erhalten
 
-Informationen aus `currentProject` oder anderen gepflegten Kontextdateien
-bleiben erhalten, wenn die neuen Rohdaten dazu keine Aussage machen. Das Fehlen
-einer Information in einer neuen Quelle ist niemals ein Grund, bereits
-vorhandenen Kontext zu loeschen oder abzuschwaechen.
+Informationen aus dem bestehenden `targetText` oder anderen gepflegten
+Kontextdateien bleiben erhalten, wenn die neuen Rohdaten dazu keine Aussage
+machen. Das Fehlen einer Information in einer neuen Quelle ist niemals ein
+Grund, bereits vorhandenen Kontext zu loeschen oder abzuschwaechen.
 
 Aendere bestehende Fakten nur, wenn eine neue Quelle eindeutig eine
 Aktualisierung oder Korrektur enthaelt. Bei einem unklaren Widerspruch behalte
