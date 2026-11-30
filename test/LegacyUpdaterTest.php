@@ -142,6 +142,47 @@ final class LegacyUpdaterTest extends TestCase
         }
     }
 
+    public function testWritesConfigurationWithoutReplacingOriginalFile(): void
+    {
+        $config = phore_file($this->root . '/.shiller.yml');
+        $config->set_contents("doc_root: docs\n")->chmod(0644);
+        $original = $config->fopen('r');
+        try {
+            $before = $original->fstat();
+            self::assertTrue((new LegacyUpdater())->update($this->root));
+            self::assertSame($before['ino'], $original->fstat()['ino']);
+            self::assertSame(0666, $original->fstat()['mode'] & 0777);
+            $replacement = $config->fopen('r');
+            try {
+                self::assertSame($before['ino'], $replacement->fstat()['ino']);
+                self::assertSame(0666, $replacement->fstat()['mode'] & 0777);
+            } finally {
+                $replacement->close();
+            }
+            self::assertSame(
+                phore_file(__DIR__ . '/../src/LegacyUpdate/_tpl/.shiller.yml')->get_contents(),
+                $config->get_contents(),
+            );
+            foreach (phore_dir($this->root)->listFiles(recursive: true) as $file) {
+                self::assertStringNotContainsString('.tmp', (string) $file);
+            }
+        } finally {
+            $original->close();
+        }
+    }
+
+    public function testSkipsChmodForForeignOwner(): void
+    {
+        $file = new class($this->root . '/foreign.txt') extends \Phore\FileSystem\PhoreFile {
+            public function isOwnedBy(?int $uid = null): bool { return false; }
+            public function chmod(int $mode): self { throw new RuntimeException('Must not chmod foreign file'); }
+        };
+        $file->set_contents('content');
+        $method = new ReflectionMethod(LegacyUpdater::class, 'ensureFilePermissions');
+        $method->invoke(new LegacyUpdater(), $file);
+        self::assertSame('content', $file->get_contents());
+    }
+
     public function testMigratesConfigurationWithSharedContainerPermissions(): void
     {
         $config = phore_file($this->root . '/.shiller.yml');

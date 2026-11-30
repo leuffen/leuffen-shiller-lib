@@ -61,6 +61,9 @@ final class LegacyUpdater
             }
 
             // Erst nach erfolgreichem Kopieren die Initialisierung mit den gewünschten Dateirechten markieren.
+            if ($config->exists()) {
+                $config->assertWritable();
+            }
             $config->set_contents($content);
             $this->ensureFilePermissions($config);
         } finally {
@@ -72,7 +75,10 @@ final class LegacyUpdater
 
     private function ensureFilePermissions(\Phore\FileSystem\PhoreFile $file): void
     {
-        // Schreibbare Dateien anderer Container dürfen wir nicht zwingend chmod-en.
+        // Fremde, aber beschreibbare Dateien werden ohne chmod aktualisiert.
+        if (!$file->isOwnedBy()) {
+            return;
+        }
         // fstat liest die aktuellen Rechte ohne veralteten PHP-Stat-Cache.
         $stream = $file->fopen('r');
         try {
