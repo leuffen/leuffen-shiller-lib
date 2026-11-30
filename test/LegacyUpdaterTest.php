@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Leuffen\Shiller\Access\Helper\ProjectConfig;
 use Leuffen\Shiller\Access\ShillerRepository;
 use Leuffen\Shiller\LegacyUpdate\LegacyUpdater;
 use PHPUnit\Framework\TestCase;
@@ -69,8 +68,8 @@ final class LegacyUpdaterTest extends TestCase
         self::assertFalse(phore_file($this->root . '/.shiller.d/static-context.md')->exists());
     }
 
-    // Unversionierte Projekte erhalten Defaults, ohne eigene Pfade oder AI-Optionen zu verlieren.
-    public function testMigratesExistingConfigurationWithoutVersion(): void
+    // Unversionierte Konfigurationen werden bytegenau durch die kommentierte Vorlage ersetzt.
+    public function testCopiesTemplateOverExistingConfigurationWithoutVersion(): void
     {
         $config = phore_file($this->root . '/.shiller.yml');
         $config->set_contents("doc_root: public\ntemplate_dir: custom/templates\nlanguages: [de, en]\ncontext_files: []\nskills_dir: custom/skills\nai:\n  model: custom-model\n  web_access: false\n");
@@ -79,17 +78,10 @@ final class LegacyUpdaterTest extends TestCase
         $updater = new LegacyUpdater();
 
         self::assertTrue($updater->update($this->root));
-        $updated = $config->get_yaml();
-        self::assertSame('1.0', $updated['version']);
-        self::assertSame($updated, ProjectConfig::validate($updated, (string) $config));
-        self::assertSame('jekyll-legacy:1.0', $updated['adapter']);
-        self::assertSame('public', $updated['doc_root']);
-        self::assertSame('custom/templates', $updated['template_dir']);
-        self::assertSame(['de', 'en'], $updated['languages']);
-        self::assertSame([], $updated['context_files']);
-        self::assertSame('custom/skills', $updated['skills_dir']);
-        self::assertSame('custom-model', $updated['ai']['model']);
-        self::assertFalse($updated['ai']['web_access']);
+        $template = phore_file(__DIR__ . '/../src/LegacyUpdate/_tpl/.shiller.yml');
+        self::assertSame($template->get_contents(), $config->get_contents());
+        self::assertStringContainsString('# template_dir:', $config->get_contents());
+        self::assertArrayNotHasKey('template_dir', $config->get_yaml());
         self::assertSame('Eigene Regeln', $rules->get_contents());
         self::assertTrue(phore_file($this->root . '/.shiller.d/static-context.md')->exists());
 
@@ -100,16 +92,16 @@ final class LegacyUpdaterTest extends TestCase
         self::assertSame('Eigene Regeln', $rules->get_contents());
     }
 
-    // Fehlende verschachtelte Defaults werden ergänzt, vorhandene Adapter bleiben erhalten.
-    public function testAddsMissingAiDefaultsWithoutReplacingExistingOptions(): void
+    // Auch Adapter und AI-Optionen stammen ausschließlich aus der Vorlage.
+    public function testReplacesExistingOptionsWithTemplate(): void
     {
         $config = phore_file($this->root . '/.shiller.yml');
         $config->set_contents("adapter: jekyll-polyglot:1.0\nai:\n  model: custom-model\n");
 
         self::assertTrue((new LegacyUpdater())->update($this->root));
         $updated = $config->get_yaml();
-        self::assertSame('jekyll-polyglot:1.0', $updated['adapter']);
-        self::assertSame('custom-model', $updated['ai']['model']);
+        self::assertSame('jekyll-legacy:1.0', $updated['adapter']);
+        self::assertArrayNotHasKey('model', $updated['ai']);
         self::assertTrue($updated['ai']['web_access']);
     }
 
@@ -120,7 +112,10 @@ final class LegacyUpdaterTest extends TestCase
         $config->set_contents('');
 
         self::assertTrue((new LegacyUpdater())->update($this->root));
-        self::assertArrayHasKey('version', $config->get_yaml());
+        self::assertSame(
+            phore_file(__DIR__ . '/../src/LegacyUpdate/_tpl/.shiller.yml')->get_contents(),
+            $config->get_contents(),
+        );
         self::assertFalse((new LegacyUpdater())->update($this->root));
     }
 

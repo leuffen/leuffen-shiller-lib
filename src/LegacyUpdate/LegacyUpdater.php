@@ -12,7 +12,7 @@ final class LegacyUpdater
 {
     /**
      * Kopiert fehlende Standardvorlagen, wenn .shiller.yml oder deren Version fehlt.
-     * Unversionierte Konfigurationen behalten ihre Werte und erhalten fehlende Defaults.
+     * Unversionierte Konfigurationen werden durch die unveränderte Vorlage ersetzt.
      * Andere vorhandene Dateien werden nie überschrieben; .shiller.yml wird zuletzt geschrieben.
      * Es werden keine Website-Dateien oder alten Kontextdateien verändert.
      *
@@ -28,7 +28,6 @@ final class LegacyUpdater
         $root = phore_dir($path, ['rootDir' => $path])->assertDirectory()->assertReadable();
         $config = $root->withSubPath('.shiller.yml')->asFile();
         // Nur versionierte Konfigurationen gelten als bereits initialisiert.
-        $existing = null;
         if ($config->exists()) {
             $current = $config->assertFile()->assertReadable()->get_contents();
             $existing = trim($current) === '' ? [] : Codec::yaml($current, (string) $config);
@@ -40,12 +39,6 @@ final class LegacyUpdater
         $templatePath = __DIR__ . '/_tpl';
         $template = phore_dir($templatePath, ['rootDir' => $templatePath])->assertDirectory()->assertReadable();
         $content = $template->withSubPath('.shiller.yml')->asFile()->get_contents();
-
-        // Bestehende Werte einschließlich verschachtelter AI-Einstellungen haben Vorrang.
-        if ($existing !== null) {
-            $defaults = Codec::yaml($content, (string) $template->withSubPath('.shiller.yml'));
-            $content = Codec::emitYaml(array_replace_recursive($defaults, $existing));
-        }
 
         // Nur neue Verzeichnisse erhalten 0777; die ursprüngliche umask wird auch bei Fehlern wiederhergestellt.
         $previousUmask = umask(0);
