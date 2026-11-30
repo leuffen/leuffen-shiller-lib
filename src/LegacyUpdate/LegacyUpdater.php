@@ -63,15 +63,32 @@ final class LegacyUpdater
                     continue;
                 }
 
-                $target->mkdir(0777)->set_contents($source->get_contents())->chmod(0666);
+                $target->mkdir(0777)->set_contents($source->get_contents());
+                $this->ensureFilePermissions($target);
             }
 
             // Erst nach erfolgreichem Kopieren die Initialisierung mit den gewünschten Dateirechten markieren.
-            $config->set_contents($content)->chmod(0666);
+            $config->set_contents($content);
+            $this->ensureFilePermissions($config);
         } finally {
             umask($previousUmask);
         }
 
         return true;
+    }
+
+    private function ensureFilePermissions(\Phore\FileSystem\PhoreFile $file): void
+    {
+        // Schreibbare Dateien anderer Container dürfen wir nicht zwingend chmod-en.
+        // fstat liest die aktuellen Rechte ohne veralteten PHP-Stat-Cache.
+        $stream = $file->fopen('r');
+        try {
+            $mode = $stream->fstat()['mode'] & 07777;
+        } finally {
+            $stream->close();
+        }
+        if ($mode !== 0666) {
+            $file->chmod(0666);
+        }
     }
 }

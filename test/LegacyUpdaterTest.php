@@ -147,6 +147,21 @@ final class LegacyUpdaterTest extends TestCase
         }
     }
 
+    public function testMigratesConfigurationWithSharedContainerPermissions(): void
+    {
+        $config = phore_file($this->root . '/.shiller.yml');
+        $config->set_contents("doc_root: docs\n")->chmod(0666);
+        $previousUmask = umask(0077);
+        try {
+            self::assertTrue((new LegacyUpdater())->update($this->root));
+            self::assertSame('1.0', $config->get_yaml()['version']);
+            self::assertSame(0666, $this->permissions('.shiller.yml'));
+            self::assertSame(0077, umask());
+        } finally {
+            umask($previousUmask);
+        }
+    }
+
     // fstat nutzt den Phore-Dateistream auch für Verzeichnisse und umgeht einen veralteten Stat-Cache.
     private function permissions(string $relative): int
     {
