@@ -59,11 +59,21 @@ final class ShillerAiContextFactoryTest extends TestCase
                 $payload['input'],
                 static fn(array $item): bool => ($item['role'] ?? null) === 'user',
             ));
-            self::assertCount(1, $developerMessages);
+            self::assertCount(2, $developerMessages);
             self::assertStringContainsString('Developer instructions', json_encode($developerMessages, JSON_THROW_ON_ERROR));
             self::assertStringNotContainsString('Project facts', json_encode($developerMessages, JSON_THROW_ON_ERROR));
             self::assertStringContainsString('User preferences', json_encode($userMessages, JSON_THROW_ON_ERROR));
-            self::assertStringContainsString('Shiller resource protection', $payload['instructions']);
+            self::assertStringContainsString(hash('sha256', 'User preferences'), json_encode($userMessages, JSON_THROW_ON_ERROR));
+            self::assertStringContainsString('YAML/front matter', json_encode($developerMessages, JSON_THROW_ON_ERROR));
+            self::assertStringContainsString('shiller.writeDeny', json_encode($developerMessages, JSON_THROW_ON_ERROR));
+            self::assertStringContainsString('shiller.protectedWrites', json_encode($developerMessages, JSON_THROW_ON_ERROR));
+            self::assertSame(
+                'shiller.writeDeny: '
+                . json_encode($site->getAiResourceWriteIgnore(), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)
+                . "\nshiller.protectedWrites: false",
+                $payload['instructions'],
+            );
+            self::assertStringNotContainsString('YAML/front matter', $payload['instructions']);
             self::assertStringNotContainsString('Developer instructions', $payload['instructions']);
             $tools = $configured->getToolSet(AiFileSystemToolSet::class);
             self::assertNull($tools->getFileSystem('website'));
