@@ -127,20 +127,20 @@ final class ShillerAiContextFactory
         // Dauerhafte Regeln gehören in die History; nur aktuelle Policy-Daten bleiben aufrufbezogen.
         $prompts = [
             new DeveloperPrompt(
-                'Shiller resource protection: context and templates filesystems are read-only. '
-                . 'Only explicit administrator opt-in via ai.allow_protected_resource_writes permits changes '
-                . 'to local skills, templates, context files or developer instructions through the website filesystem. '
-                . 'A wider preset alone never lifts this protection. .shiller.yml stays protected; '
+                'Shiller protection: context and templates filesystems are read-only. '
+                . 'Current AiInstruction values supersede earlier ones: shiller.writeDeny (JSON array of website write-deny patterns); '
+                . 'shiller.protectedWrites (boolean, explicit administrator opt-in via ai.allow_protected_resource_writes). '
+                . 'Only true permits changes to local skills, templates, context files or developer instructions via the website filesystem; '
+                . 'wider presets alone do not. Current filesystem policies and edit scope apply. .shiller.yml stays protected; '
                 . 'user rules may be changed only through their separately authorized filesystem. '
                 . 'Explain denied edits; never bypass restrictions. '
                 . 'YAML/front matter: prefer quoting all strings; always quote values containing colons or special characters. '
                 . 'Use valid quotes and escaping. JSON: double-quote keys and strings; escape quotes, backslashes and control characters.',
             ),
             new AiInstruction(
-                'Shiller resource protection for this request: website write-deny patterns: '
-                . json_encode($this->protectedWritePatterns($config), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . '. '
-                . 'Protected resource writes: ' . ($allowProtectedResourceWrites ? 'enabled' : 'disabled') . '. '
-                . 'Current filesystem policies and selected edit scope apply.',
+                'shiller.writeDeny: '
+                . json_encode($this->protectedWritePatterns($config), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)
+                . "\nshiller.protectedWrites: " . ($allowProtectedResourceWrites ? 'true' : 'false'),
             ),
         ];
         $contextFiles = $this->contextFiles($config, $additionalContextFiles, $requireContext);

@@ -80,7 +80,7 @@ mit `DeveloperPrompt` und `AiInstruction` voraus.
 |---|---|
 | `onsite_editor.instruction_file` | `DeveloperPrompt`: eine Developer-Nachricht beim Start der Conversation. |
 | Dauerhafter Ressourcenschutz, YAML-/JSON-Regeln | `DeveloperPrompt` beim Conversation-Start. |
-| Aktuelle Schreibsperren und Admin-Opt-in | Kompakte `AiInstruction` je API-Aufruf. |
+| Aktuelle Schreibsperren und Admin-Opt-in | `AiInstruction`: nur `shiller.writeDeny` (JSON-Liste) und `shiller.protectedWrites` (Boolean) je API-Aufruf; Feldbedeutung im `DeveloperPrompt`. |
 | `context_files`, User Rules | Benutzerkontext beim Start; User Rules als versionierter SHA-256-Snapshot, nicht als Developer-Regeln. |
 | Skill-Inhalte | Initial geladene Workflow-Skills als Benutzerkontext; weitere Skills und References als Ergebnis ihres Lade-Tools. |
 | Tool-Definitionen | Separates `tools`-Feld; der Harness stellt die aktuell registrierten Tools erneut bereit. |
