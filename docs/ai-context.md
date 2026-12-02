@@ -79,23 +79,28 @@ mit `DeveloperPrompt` und `AiInstruction` voraus.
 | Inhalt | Kanal und Lebensdauer |
 |---|---|
 | `onsite_editor.instruction_file` | `DeveloperPrompt`: eine Developer-Nachricht beim Start der Conversation. |
-| Aktuelle Ressourcenschutzregeln | `AiInstruction`: `instructions` bei jedem API-Aufruf erneut. |
-| `context_files`, User Rules | Benutzerkontext beim Start; Dateiinhalte werden nicht zu Developer-Regeln hochgestuft. |
+| Dauerhafter Ressourcenschutz, YAML-/JSON-Regeln | `DeveloperPrompt` beim Conversation-Start. |
+| Aktuelle Schreibsperren und Admin-Opt-in | Kompakte `AiInstruction` je API-Aufruf. |
+| `context_files`, User Rules | Benutzerkontext beim Start; User Rules als versionierter SHA-256-Snapshot, nicht als Developer-Regeln. |
 | Skill-Inhalte | Initial geladene Workflow-Skills als Benutzerkontext; weitere Skills und References als Ergebnis ihres Lade-Tools. |
 | Tool-Definitionen | Separates `tools`-Feld; der Harness stellt die aktuell registrierten Tools erneut bereit. |
 
 Bei Fortsetzung ueber `previous_response_id` bleibt der vorherige Verlauf
 verfuegbar. Vorbereitete Developer-Nachrichten und Projektquellen werden deshalb
 nicht erneut angehaengt. Das aufrufbezogene Feld `instructions` wird dagegen
-nicht automatisch uebernommen; der Harness sendet diese aktuellen Regeln
-einschliesslich des Ressourcenschutzes bei jedem Aufruf.
+nicht automatisch uebernommen. Der Harness sendet nur die aktuellen
+Policy-Daten und weitere aufrufbezogene Anweisungen erneut.
 
 Die Factory wird einmal auf dem frischen Context konfiguriert. Aenderungen
 an der dauerhaften Instruction-Datei erfordern eine neue Conversation oder
 ein ausdrueckliches Developer-Update durch die Anwendung. Ein erneutes
 Konfigurieren vor `resumeFromResponseId()` ersetzt keine bereits gespeicherte
-Developer-Nachricht. Aktuelle Projektfakten und User Rules werden bei Bedarf
-ueber ihre registrierten Dateisysteme erneut gelesen.
+Developer-Nachricht. Nach Änderungen an dauerhaften Regeln eine neue
+Conversation starten. Für User Rules kann der Aufrufer den vorbereiteten
+Snapshot über `ShillerAiContextFactory::getUserRulesPrompt()` abrufen:
+Bei einer fortgesetzten Conversation nur eine geänderte Version als neuen
+User-Turn übergeben. Projektfakten und fehlende oder veraltete Regel-Snapshots
+bei Bedarf über die registrierten Dateisysteme lesen.
 
 Der Harness fuegt den Skill-Katalog als Developer-Nachricht am Anfang ein und
 aktualisiert ihn nur bei geaenderten Katalogdaten. Vollstaendige Skill-Dateien
@@ -183,8 +188,10 @@ Konfigurationsdatei. Beispiel für ihren Inhalt:
 Die gemeinsame Repository-Konfiguration liest die Datei vor der Bearbeitung.
 Globale Regeln gelten für alle Seiten, Page-Regeln nur für den exakten
 Document-Root-relativen Quellpfad und haben dort bei Stilpräferenzen Vorrang.
-Die AI soll beim ersten Zugriff und bei jeder Folgeanfrage die aktuelle
-Regeldatei lesen, beachten und nur auf ausdrücklichen Benutzerwunsch ändern.
+Die AI nutzt den vollständigen aktuellen Snapshot, ohne unveränderte Regeln
+erneut zu lesen. Fehlt die aktuelle Version im Kontext, liest sie die Datei.
+Vor Änderungen die Datei lesen, danach erneut lesen und das Ergebnis
+bestätigen. Änderungen nur auf ausdrücklichen Benutzerwunsch.
 Einmalige Änderungswünsche werden nicht automatisch zu dauerhaften Regeln.
 Bei neuen oder geänderten Stammdaten fragt die AI, ob diese dauerhaft in
 `user-rules.md` übernommen werden sollen. Erst nach ausdrücklicher Zustimmung

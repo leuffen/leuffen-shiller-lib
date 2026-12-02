@@ -12,6 +12,7 @@ use Phore\AiHarness\FileSystem\FileSystemPolicy;
 use Phore\AiHarness\PromptType\AiInstruction;
 use Phore\AiHarness\PromptType\DeveloperPrompt;
 use Phore\AiHarness\PromptType\FilePrompt;
+use Phore\AiHarness\PromptType\TextPrompt;
 use Phore\AiHarness\ToolType\WebAccessTool;
 use Phore\FileSystem\Exception\FilesystemException;
 use Phore\FileSystem\PhoreDirectory;
@@ -29,6 +30,7 @@ use RuntimeException;
 final class ShillerAiContextFactory
 {
     private readonly PhoreDirectory $projectRoot;
+    private ?TextPrompt $userRulesPrompt = null;
 
     /**
      * Bindet das Website-Projekt an einen sicheren Phore-Dateisystem-Root.
@@ -122,24 +124,25 @@ final class ShillerAiContextFactory
 
         $allowProtectedResourceWrites = $ai['allow_protected_resource_writes'] ?? false;
 
-        // Aktuelle Schutzregeln gelten auch bei Fortsetzung einer bestehenden Conversation.
-        $prompts = [new AiInstruction(
-            'Shiller resource protection: the separate context and templates filesystems are read-only. '
-            . 'The website filesystem uses the application-selected edit scope and additional Shiller write-deny patterns: '
-            . json_encode($this->protectedWritePatterns($config), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . '. '
-            . ($allowProtectedResourceWrites
-                ? 'The project explicitly allows edits to its local skills, templates, context files and developer instructions through the website filesystem, subject to the selected scope and other filesystem restrictions. '
-                : 'Configured skills, templates, context files and developer instructions are protected because they supply the AI with project rules and reference material. '
-                    . 'A wider edit preset alone cannot remove this protection. A project administrator can opt in using ai.allow_protected_resource_writes in .shiller.yml. ')
-            . 'The configuration file .shiller.yml remains protected, and user rules must be changed through their separate authorized filesystem. '
-            . 'If a requested edit is denied, explain the applicable restriction; do not attempt to bypass it. '
-            . 'When editing YAML (including front matter) or JSON, ensure valid quoting and escaping. '
-            . 'Always quote text values containing a colon (:) or other special characters. '
-            . 'For YAML (including front matter), prefer quoting all text values to avoid interpreting text as YAML syntax '
-            . 'or non-string types; use valid quoted scalars and escape embedded quotes correctly. '
-            . 'In JSON, always double-quote property names and string values, '
-            . 'and escape embedded double quotes, backslashes and control characters.',
-        )];
+        // Dauerhafte Regeln gehören in die History; nur aktuelle Policy-Daten bleiben aufrufbezogen.
+        $prompts = [
+            new DeveloperPrompt(
+                'Shiller resource protection: context and templates filesystems are read-only. '
+                . 'Only explicit administrator opt-in via ai.allow_protected_resource_writes permits changes '
+                . 'to local skills, templates, context files or developer instructions through the website filesystem. '
+                . 'A wider preset alone never lifts this protection. .shiller.yml stays protected; '
+                . 'user rules may be changed only through their separately authorized filesystem. '
+                . 'Explain denied edits; never bypass restrictions. '
+                . 'YAML/front matter: prefer quoting all strings; always quote values containing colons or special characters. '
+                . 'Use valid quotes and escaping. JSON: double-quote keys and strings; escape quotes, backslashes and control characters.',
+            ),
+            new AiInstruction(
+                'Shiller resource protection for this request: website write-deny patterns: '
+                . json_encode($this->protectedWritePatterns($config), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . '. '
+                . 'Protected resource writes: ' . ($allowProtectedResourceWrites ? 'enabled' : 'disabled') . '. '
+                . 'Current filesystem policies and selected edit scope apply.',
+            ),
+        ];
         $contextFiles = $this->contextFiles($config, $additionalContextFiles, $requireContext);
         $providedPaths = [];
         foreach ($providedContextFiles as $path) {
@@ -161,8 +164,9 @@ final class ShillerAiContextFactory
             );
         }
         $userRules = UserRulesFile::fromConfig((string) $this->projectRoot, $config);
-        if ($userRules !== null) {
-            $prompts[] = $userRules->prompt();
+        $this->userRulesPrompt = $userRules?->prompt();
+        if ($this->userRulesPrompt !== null) {
+            $prompts[] = $this->userRulesPrompt;
         }
         // Dauerhafte Developer-Regeln werden beim Conversation-Start einmal angehaengt.
         $instruction = $this->instructionFile($config, $instructionFile);
@@ -234,6 +238,22 @@ final class ShillerAiContextFactory
         $userRules?->register($context, $allowUserRulesEdit);
 
         return $context;
+    }
+
+    /**
+     * Return the exact user-rules snapshot prepared by configure(), or null.
+     *
+     * Consumers rebuilding a context for a resumed conversation can compare
+     * the snapshot's SHA-256 with the version associated with their cursor
+     * and pass the snapshot as new input only if it changed.
+     *
+     * @return TextPrompt|null Snapshot from the latest configuration.
+     * @example $snapshot = $factory->getUserRulesPrompt();
+     * @see self::configure()
+     */
+    public function getUserRulesPrompt(): ?TextPrompt
+    {
+        return $this->userRulesPrompt;
     }
 
     /**
