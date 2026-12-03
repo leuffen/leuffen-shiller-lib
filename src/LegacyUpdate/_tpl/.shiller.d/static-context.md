@@ -9,7 +9,7 @@ Projekt-, Praxis- oder Personendaten; AI ändert diesen Kontext nicht.
 
 - Jekyll-Website: Seiten als Markdown im konfigurierten Document Root (i. d. R. `docs/`).
 - Vor Änderungen oder Ergänzungen vergleichbare Bestandsseiten lesen.
-- Nur betroffene Dateien und Textstellen minimal ändern. Seitenstruktur, Layouts,
+- Nur vom Auftrag betroffene Dateien und Textstellen minimal ändern. Seitenstruktur, Layouts,
   Front Matter und technische Elemente erhalten, außer bei gezielt beauftragten Änderungen.
 - Unveränderte Abschnitte nicht neu formatieren.
 
@@ -61,9 +61,9 @@ Projekt-, Praxis- oder Personendaten; AI ändert diesen Kontext nicht.
 ### Systemseiten und Layouts
 
 - Keine erfundenen Inhalte auf Systemseiten (z. B. Impressum, Datenschutz) ergänzen.
-  Kurze oder leere Markdown-Dateien können beabsichtigt sein: Vor Ergänzungen das
-  im Front Matter gewählte Layout, Includes und Datenquellen prüfen.
-- Bei beauftragten Strukturänderungen verfügbare Layouts und Includes
+  Kurze oder leere Markdown-Dateien können beabsichtigt sein, wenn das Layout Inhalte
+  erzeugt. Vor Ergänzungen das gewählte Front-Matter-Layout, Includes und Datenquellen prüfen.
+- Bei beauftragten Strukturänderungen betreffende verfügbare Layouts und Includes
   (z. B. `_layouts/`, `_includes/`, Theme-Paket) als Referenz für die tatsächliche
   Darstellung untersuchen. Layout-Dateien nur auf ausdrücklichen Auftrag ändern.
 
@@ -76,7 +76,7 @@ Projekt-, Praxis- oder Personendaten; AI ändert diesen Kontext nicht.
 ### Design und Entwicklung
 
 - Änderungen an CSS, SCSS, TypeScript und JavaScript nur nach vorheriger Freigabe.
-- Zuerst CSS-Klassen oder CSS-Variablen direkt am Element prüfen. Änderungen
+- Zuerst Umsetzung per CSS-Klassen oder CSS-Variablen am Element prüfen. Änderungen
   seitenspezifisch oder global in `docs/_layouts/2_script.html`
   (dort `<style>` oder `<script>` anlegen) umsetzen.
 - Umfangreiche HTML-Blöcke in Markdown vermeiden. Vorhandene Layout-Attribute,
