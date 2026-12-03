@@ -79,6 +79,8 @@ Projekt-, Praxis- oder Personendaten; AI ändert diesen Kontext nicht.
 - Zuerst Umsetzung per CSS-Klassen oder CSS-Variablen am Element prüfen. Änderungen
   seitenspezifisch oder global in `docs/_layouts/2_script.html`
   (dort `<style>` oder `<script>` anlegen) umsetzen.
+- Seitenspezifische Rules können über body_class: im header eine klasse setzen, die dann in
+  in 2_script styles definiert wird. 
 - Umfangreiche HTML-Blöcke in Markdown vermeiden. Vorhandene Layout-Attribute,
   Komponenten und Shortcuts bestimmungsgemäß nutzen; Theme nicht durch eigene
   HTML-/CSS-Konstruktionen umgehen.
