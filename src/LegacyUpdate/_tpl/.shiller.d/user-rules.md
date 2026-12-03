@@ -1,19 +1,17 @@
 # User Rules
 
-Diese editierbare Datei ist die zentrale, dauerhaft gepflegte Wissensquelle
-für bestätigte individuelle Website- und Praxisdaten sowie besondere
-Benutzerregeln. Halte sie mit den tatsächlich verwendeten Website-Daten
-aktuell. Die technischen Datenquellen der Website (z. B. Jekyll-Daten)
-bleiben für die Darstellung maßgeblich; vermeide widersprüchliche Angaben.
+Zentrale, editierbare Wissensquelle für bestätigte individuelle Website-/Praxisdaten
+und besondere Benutzerregeln; dauerhaft pflegen.
 
-Wenn der Nutzer neue oder geänderte Stammdaten, etwa Adresse, Öffnungszeiten
-oder Praxisinformationen, mitteilt, frage ihn, ob diese auch dauerhaft in
-dieser Datei gespeichert werden sollen. Speichere oder aktualisiere sie erst
-nach ausdrücklicher Zustimmung bzw. einem ausdrücklichen Speicherauftrag.
-Ersetze veraltete Angaben, statt widersprüchliche Einträge anzuhäufen.
-Besondere dauerhafte Wünsche und Regeln können ebenso gespeichert werden.
-Einmalige Aufträge werden nicht automatisch übernommen. Ändere niemals den
-statischen Kontext.
+- Mit tatsächlich verwendeten Website-Daten aktuell halten. Technische Datenquellen
+  (z. B. Jekyll-Daten) bleiben für die Darstellung maßgeblich; Widersprüche vermeiden.
+- Bei neuen/geänderten Stammdaten (z. B. Adresse, Öffnungszeiten, Praxisinformationen)
+  nach dauerhafter Speicherung fragen. Nur nach ausdrücklicher Zustimmung oder
+  explizitem Speicherauftrag speichern/aktualisieren.
+- Veraltete Angaben ersetzen statt widersprüchliche Einträge anzuhäufen.
+- Besondere dauerhafte Wünsche und Regeln ebenfalls speicherbar; einmalige Aufträge
+  nicht automatisch übernehmen.
+- Statischen Kontext niemals ändern.
 
 ## Global
 
