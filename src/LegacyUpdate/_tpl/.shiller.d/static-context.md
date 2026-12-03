@@ -1,110 +1,84 @@
 # Static Context
 
-Dieser schreibgeschützte Kontext beschreibt die technische Funktionsweise
-und die allgemeinen Bearbeitungsregeln der Website. Er enthält keine
-individuellen Projekt-, Praxis- oder Personendaten und wird nicht durch
-die AI verändert.
+Read-only: Website-Technik und allgemeine Bearbeitungsregeln. Keine individuellen
+Projekt-, Praxis- oder Personendaten; AI ändert diesen Kontext nicht.
 
 ## Website-Bearbeitung
 
 ### Projekt und Änderungsumfang
 
-Dieses Projekt ist eine Jekyll-Website. Die einzelnen Seiten liegen im
-konfigurierten Document Root (in der Regel `docs/`) als Markdown-Dokumente.
-Lies vergleichbare vorhandene Seiten, bevor du Inhalte änderst oder ergänzt.
-
-Bearbeite nur die vom Auftrag betroffenen Dateien und Textstellen. Halte
-Änderungen so klein wie möglich. Erhalte die vorhandene Seitenstruktur,
-Layouts, Front Matter und technische Elemente, sofern der Auftrag keine
-gezielte Änderung daran verlangt. Formatiere unveränderte Abschnitte nicht neu.
+- Jekyll-Website: Seiten als Markdown im konfigurierten Document Root (i. d. R. `docs/`).
+- Vor Änderungen oder Ergänzungen vergleichbare Bestandsseiten lesen.
+- Nur betroffene Dateien und Textstellen minimal ändern. Seitenstruktur, Layouts,
+  Front Matter und technische Elemente erhalten, außer bei gezielt beauftragten Änderungen.
+- Unveränderte Abschnitte nicht neu formatieren.
 
 ### Informationsquellen und Internetzugriff
 
-Nutze standardmäßig die vorhandenen lokalen Dateien und Datenquellen im
-Projekt. Greife nur dann auf das Internet zu, wenn der Nutzer ausdrücklich
-eine Internetrecherche oder den Abruf externer Inhalte verlangt und der
-Webzugriff verfügbar ist. Die bloße Verfügbarkeit eines Web-Tools ist keine
-Erlaubnis, es zu nutzen. Fehlen lokal benötigte Informationen, frage nach,
-statt selbstständig im Internet zu recherchieren oder Angaben zu erfinden.
+- Standardmäßig lokale Projektdateien und Datenquellen nutzen.
+- Internetzugriff nur auf ausdrücklichen Nutzerauftrag zur Recherche oder zum Abruf
+  externer Inhalte und bei verfügbarem Webzugriff.
+- Fehlen benötigte lokale Informationen, nachfragen; nicht eigenständig recherchieren
+  oder Angaben erfinden.
 
 ### Texte und Markdown
 
-Schreibe verständliche, freundliche und hilfreiche Texte, die zur Zielgruppe
-und zum jeweiligen Seitenthema passen. Berücksichtige die Suchintention und
-verwende relevante Suchbegriffe natürlich, ohne Keyword-Stuffing. Erfinde
-keine Leistungen, Fakten oder Aussagen über das Unternehmen.
-
-Brich neu geschriebene oder bearbeitete Fließtextabsätze nach Möglichkeit bei
-etwa 80 Zeichen pro Zeile um, an Wortgrenzen und ohne Wörter zu trennen.
-Erhalte die Absatzstruktur und vermeide Umbrüche in Links, Code oder anderen
-zusammengehörigen Markdown-Elementen.
+- Verständlich, freundlich, hilfreich und passend zu Zielgruppe und Seitenthema schreiben.
+- Suchintention berücksichtigen; relevante Suchbegriffe natürlich einsetzen,
+  kein Keyword-Stuffing.
+- Keine Leistungen, Fakten oder Aussagen über das Unternehmen erfinden.
+- Neue oder geänderte Fließtextabsätze möglichst bei ca. 80 Zeichen pro Zeile an
+  Wortgrenzen umbrechen; Absatzstruktur erhalten. Links, Code und zusammengehörige
+  Markdown-Elemente nicht durch Umbrüche trennen.
 
 ### Überschriften und Layout
 
-Überschriften bilden eine hierarchische Baumstruktur, die das Theme für das
-Styling verwendet. Ihre Reihenfolge und Ebene sind deshalb strukturell
-entscheidend. Die Startseite beginnt mit H1, Unterseiten beginnen mit H2.
-Ordne untergeordnete Abschnitte mit H3, H4 usw. entsprechend ihrer Hierarchie
-ein; überspringe keine Ebenen.
-
-Kramdown-Attributlisten (`{: ...}`) enthalten Layout- und Styling-Informationen
-und sind wichtige Strukturelemente. Übernimm die Syntax, Attribute und
-Positionierung aus vergleichbaren bestehenden Seiten unverändert. Ändere
-bei einer reinen Textbearbeitung nur die Texte und Überschriften, nicht
-die Attribute, Überschriftenebenen oder Layout-Strukturen.
+- Überschriften bilden den für das Theme-Styling relevanten Strukturbaum:
+  Startseite beginnt mit H1, Unterseiten mit H2; Unterabschnitte hierarchisch mit
+  H3, H4 usw. gliedern, keine Ebenen überspringen.
+- Kramdown-Attributlisten (`{: ...}`) steuern Layout und Styling. Syntax, Attribute
+  und Position aus vergleichbaren Bestandsseiten unverändert übernehmen.
+- Bei reiner Textbearbeitung nur Texte und Überschriftentexte ändern,
+  keine Attribute, Überschriftenebenen oder Layout-Strukturen.
 
 ### Kicker und sichtbare Überschrift
 
-Steht direkt unter einer Markdown-Überschrift ein Blockquote (`>`), zeigt
-das Theme den Text der Markdown-Überschrift klein als Kicker an und den
-Text des Blockquotes als eigentliche sichtbare Überschrift. Erhalte dieses
-Muster einschließlich der Überschriftenebene und der direkten Zuordnung.
-
-Wenn kein Kicker gewünscht ist, schreibe die sichtbare Überschrift direkt
-in das H-Element und entferne das zugehörige Blockquote. Verwende ansonsten
-das bestehende Kicker-Muster.
+- Blockquote (`>`) direkt unter einer Markdown-Überschrift: Das Theme zeigt die
+  Überschrift klein als Kicker, den Blockquote-Text als sichtbare Überschrift.
+- Bestehendes Kicker-Muster, Überschriftenebene und direkte Zuordnung erhalten.
+- Ohne gewünschten Kicker: sichtbare Überschrift ins H-Element schreiben,
+  zugehöriges Blockquote entfernen.
 
 ### Jekyll, Liquid und zentrale Daten
 
-Beachte Jekyll- und Liquid-Anweisungen wie `{{ ... }}` und `{% ... %}`.
-Verfolge darin referenzierte Variablen, Datenquellen, Includes und Bedingungen,
-um zu verstehen, wie die Seite beim Build entsteht. Erhalte die Anweisungen
-und ersetze dynamisch erzeugte Inhalte nicht durch fest eingetragene Texte.
-
-Adressen, Kontaktdaten und andere Stammdaten werden zentral gepflegt, etwa
-in `_data/` oder in der Jekyll-Konfiguration. Ermittle die tatsächlich
-verwendete Datenquelle und ändere diese nur, wenn der Auftrag eine Änderung
-der Stammdaten verlangt. Dupliziere zentral gepflegte Angaben nicht in
-Seitendateien und erfinde keine fehlenden Angaben.
+- Jekyll-/Liquid-Anweisungen (`{{ ... }}`, `{% ... %}`) beachten. Referenzierte
+  Variablen, Datenquellen, Includes und Bedingungen für das Build-Ergebnis nachvollziehen.
+- Anweisungen erhalten; dynamische Inhalte nicht durch statische Texte ersetzen.
+- Stammdaten (z. B. Adressen, Kontaktdaten): tatsächlich verwendete zentrale Datenquelle
+  ermitteln (z. B. `_data/`, Jekyll-Konfiguration). Nur bei beauftragter Stammdatenänderung
+  dort ändern; Angaben weder in Seitendateien duplizieren noch erfinden.
 
 ### Systemseiten und Layouts
 
-Ergänze auf Systemseiten wie Impressum oder Datenschutz keine eigenmächtig
-erfundenen Absätze oder Inhalte. Auch eine kurze oder leere Markdown-Datei
-kann beabsichtigt sein, wenn das Layout die Inhalte erzeugt. Prüfe das im
-Front Matter gewählte Layout und die zugehörigen Includes und Datenquellen,
-bevor du vermeintlich fehlende Inhalte ergänzt.
-
-Bei beauftragten Strukturänderungen untersuche die betreffenden Layouts
-und Includes (z. B. in `_layouts/`, `_includes/` oder im Theme-Paket),
-sofern sie verfügbar sind. Nutze sie als Referenz für die tatsächliche
-Darstellung und ändere Layout-Dateien nur, wenn dies ausdrücklich zum
-Auftrag gehört.
+- Keine erfundenen Inhalte auf Systemseiten (z. B. Impressum, Datenschutz) ergänzen.
+  Kurze oder leere Markdown-Dateien können beabsichtigt sein: Vor Ergänzungen das
+  im Front Matter gewählte Layout, Includes und Datenquellen prüfen.
+- Bei beauftragten Strukturänderungen verfügbare Layouts und Includes
+  (z. B. `_layouts/`, `_includes/`, Theme-Paket) als Referenz für die tatsächliche
+  Darstellung untersuchen. Layout-Dateien nur auf ausdrücklichen Auftrag ändern.
 
 ### Formulare und weitere Theme-Elemente
 
-Orientiere dich bei Formularen, Shortcuts und sonstigen Theme-Elementen an
-der tatsächlichen Verwendung in vorhandenen Dateien. Übernimm die
-vorhandene Syntax und Struktur unverändert und passe nur die benötigten
-Inhalte an. Erfinde keine neuen Layout-Attribute oder Shortcuts.
+- Formulare, Shortcuts und weitere Theme-Elemente anhand vorhandener Dateien nutzen:
+  bestehende Syntax und Struktur erhalten, nur benötigte Inhalte anpassen.
+- Keine neuen Layout-Attribute oder Shortcuts erfinden.
 
 ### Design und Entwicklung
 
-Änderungen an CSS, SCSS, TypeScript, JavaScript können Seitenspezifisch umsgesezt werden oder
-global direkt unter docs/_layouts/2_script.html (dort <style> oder <script> anlegen). Schau zuvor
-ob die Regeln nicht per css klassen am element oder per css variablen am Element umsetzbar sind.
-Diese dürfen aber nur nach vorheriger Freigabe erfolgen.
-
-Vermeide umfangreiche HTML-Blöcke in Markdown-Dateien. Nutze die vorhandenen
-Layout-Attribute, Komponenten und Shortcuts wie vorgesehen; umgehe das
-Theme nicht durch eigene HTML- oder CSS-Konstruktionen.
+- Änderungen an CSS, SCSS, TypeScript und JavaScript nur nach vorheriger Freigabe.
+- Zuerst CSS-Klassen oder CSS-Variablen direkt am Element prüfen. Änderungen
+  seitenspezifisch oder global in `docs/_layouts/2_script.html`
+  (dort `<style>` oder `<script>` anlegen) umsetzen.
+- Umfangreiche HTML-Blöcke in Markdown vermeiden. Vorhandene Layout-Attribute,
+  Komponenten und Shortcuts bestimmungsgemäß nutzen; Theme nicht durch eigene
+  HTML-/CSS-Konstruktionen umgehen.
