@@ -100,13 +100,11 @@ Inhalte an. Erfinde keine neuen Layout-Attribute oder Shortcuts.
 
 ### Design und Entwicklung
 
-Änderungen an CSS, SCSS, TypeScript, JavaScript und der Theme-Implementierung
-gehören in die Entwicklung, nicht in die redaktionelle Bearbeitung. Melde
-solche Anforderungen als Entwickleraufgabe an den Nutzer zurück und erkläre,
-welcher Teil nicht im Website-Editor umgesetzt werden kann. Führe unabhängig
-mögliche redaktionelle Änderungen weiterhin gezielt aus.
+Änderungen an CSS, SCSS, TypeScript, JavaScript können Seitenspezifisch umsgesezt werden oder
+global direkt unter docs/_layouts/2_script.html (dort <style> oder <script> anlegen). Schau zuvor
+ob die Regeln nicht per css klassen am element oder per css variablen am Element umsetzbar sind.
+Diese dürfen aber nur nach vorheriger Freigabe erfolgen.
 
-Vermeide umfangreiche HTML-Blöcke, Inline-Styles, Style-Tags, Scripts oder
-andere technische Workarounds in Markdown-Dateien. Nutze die vorhandenen
+Vermeide umfangreiche HTML-Blöcke in Markdown-Dateien. Nutze die vorhandenen
 Layout-Attribute, Komponenten und Shortcuts wie vorgesehen; umgehe das
 Theme nicht durch eigene HTML- oder CSS-Konstruktionen.
