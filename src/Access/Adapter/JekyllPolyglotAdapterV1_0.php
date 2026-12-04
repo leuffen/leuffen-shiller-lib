@@ -205,7 +205,9 @@ final class JekyllPolyglotAdapterV1_0 extends AbstractJekyllAdapter
         ));
 
         if (count($found) > 1) {
-            throw new ConflictException("Ambiguous polyglot page: $id [$language]");
+            throw new ConflictException("Ambiguous polyglot page: $id [$language]; sources: "
+                . implode(", ", $found)
+                . "; rename one source file to a different page ID before loading by page ID");
         }
 
         return $found[0] ?? $candidates[0];
@@ -253,6 +255,34 @@ final class JekyllPolyglotAdapterV1_0 extends AbstractJekyllAdapter
         );
 
         return $document;
+    }
+
+    /**
+     * Lädt genau die angegebene Polyglot-Quelldatei ohne ID-basierten Lookup.
+     *
+     * Mehrere Dateien mit derselben Seiten-ID verhindern nicht den gezielten
+     * Dateizugriff. Die Mehrdeutigkeit bleibt bei load() weiterhin ein Fehler.
+     *
+     * @param string $path Kanonischer Dateipfad relativ zum Document Root.
+     * @return Document Dokument aus exakt dieser Datei.
+     * @throws NotFoundException Wenn die Datei nicht existiert.
+     * @throws ValidationException Bei ungültigem Sourcepfad.
+     * @example $document = $adapter->loadBySourcePath('index.md');
+     * @see self::resolveDocumentPath()
+     */
+    public function loadBySourcePath(string $path): Document
+    {
+        $reference = $this->resolveDocumentPath($path);
+        if (!$reference->exists) {
+            throw new NotFoundException("Page file not found: $path");
+        }
+
+        return $this->readDoc(
+            $reference->id,
+            $reference->language,
+            $reference->path,
+            $reference->language === $this->loadConfig()->defaultLanguage,
+        );
     }
 
     public function create(
