@@ -28,6 +28,7 @@ use Leuffen\Shiller\Access\Info\FileKind;
 use Leuffen\Shiller\Access\Info\TranslationInfo;
 use Leuffen\Shiller\Access\Storage\SiteStorage;
 use Leuffen\Shiller\Access\Adapter\Adapter;
+use Leuffen\Shiller\Access\Adapter\JekyllPolyglotAdapterV1_0;
 use Leuffen\Shiller\Access\Storage\NativeSiteStorage;
 use Leuffen\Shiller\Ai\ShillerAiContextFactory;
 use Phore\AiHarness\AiContext;
@@ -303,7 +304,9 @@ final class ShillerRepository
             throw new ConflictException("Unsaved document prevents file reload: $path");
         }
 
-        $document = $this->adapter->load($reference->id, $reference->language);
+        $document = $this->adapter instanceof JekyllPolyglotAdapterV1_0
+            ? $this->adapter->loadBySourcePath($reference->path)
+            : $this->adapter->load($reference->id, $reference->language);
         if ($document->file?->path !== $reference->path) {
             throw new ConflictException("Source file changed while loading: $path");
         }
