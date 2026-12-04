@@ -189,8 +189,8 @@ final class DocumentPathPatchTest extends TestCase
     public function testAmbiguousSourceReportsAllConflictingFilesAndRemediation(): void
     {
         [$site] = $this->site([
-            'index.md' => "---\\ntitle: Start\\n---\\nStart\\n",
-            'index.html' => "---\\ntitle: Alternative\\n---\\nAlternative\\n",
+            'index.md' => "---\ntitle: Start\n---\nStart\n",
+            'index.html' => "---\ntitle: Alternative\n---\nAlternative\n",
         ]);
 
         try {
