@@ -72,7 +72,7 @@ final class PolyglotStructureTest extends TestCase
         self::assertSame('HTML home', $site->getDocumentByPath('index.html')->header['title']);
 
         try {
-            $site->getPage('/');
+            $this->site()->getPage('/');
             self::fail('Ambiguous page-ID lookup was accepted');
         } catch (ConflictException $exception) {
             self::assertStringContainsString('index.md', $exception->getMessage());
