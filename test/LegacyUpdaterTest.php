@@ -40,8 +40,8 @@ final class LegacyUpdaterTest extends TestCase
         $rules = phore_file($this->root . '/.shiller.d/user-rules.md');
         $template = phore_file(__DIR__ . '/../src/LegacyUpdate/_tpl/.shiller.d/user-rules.md');
         self::assertSame($template->get_contents(), $rules->get_contents());
-        self::assertStringContainsString('## Global', $rules->get_contents());
-        self::assertStringContainsString('ausdrücklicher Zustimmung', $rules->get_contents());
+        self::assertStringContainsString('# User Rules', $rules->get_contents());
+        self::assertStringContainsString('Individuelle Regeln hier einfügen', $rules->get_contents());
         $static = phore_file($this->root . '/.shiller.d/static-context.md');
         $staticTemplate = phore_file(__DIR__ . '/../src/LegacyUpdate/_tpl/.shiller.d/static-context.md');
         self::assertSame($staticTemplate->get_contents(), $static->get_contents());
@@ -173,9 +173,15 @@ final class LegacyUpdaterTest extends TestCase
 
     public function testSkipsChmodForForeignOwner(): void
     {
-        $file = new class($this->root . '/foreign.txt') extends \Phore\FileSystem\PhoreFile {
-            public function isOwnedBy(?int $uid = null): bool { return false; }
-            public function chmod(int $mode): self { throw new RuntimeException('Must not chmod foreign file'); }
+        $file = new class ($this->root . '/foreign.txt') extends \Phore\FileSystem\PhoreFile {
+            public function isOwnedBy(?int $uid = null): bool
+            {
+                return false;
+            }
+            public function chmod(int $mode): self
+            {
+                throw new RuntimeException('Must not chmod foreign file');
+            }
         };
         $file->set_contents('content');
         $method = new ReflectionMethod(LegacyUpdater::class, 'ensureFilePermissions');

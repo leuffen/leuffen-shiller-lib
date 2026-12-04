@@ -186,6 +186,24 @@ final class DocumentPathPatchTest extends TestCase
         $site->getDocumentByPath('seite.md');
     }
 
+    public function testAmbiguousSourceReportsAllConflictingFilesAndRemediation(): void
+    {
+        [$site] = $this->site([
+            'index.md' => "---\ntitle: Start\n---\nStart\n",
+            'index.html' => "---\ntitle: Alternative\n---\nAlternative\n",
+        ]);
+
+        try {
+            $site->getDocumentByPath('index.md');
+            self::fail('Expected conflicting sources to be reported');
+        } catch (ConflictException $exception) {
+            self::assertStringContainsString('/ [de]', $exception->getMessage());
+            self::assertStringContainsString('index.md', $exception->getMessage());
+            self::assertStringContainsString('index.html', $exception->getMessage());
+            self::assertStringContainsString('permalink', $exception->getMessage());
+        }
+    }
+
     public function testUnsupportedOrNoncanonicalFileNamesAreRejected(): void
     {
         [$site] = $this->site([

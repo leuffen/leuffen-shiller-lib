@@ -205,7 +205,12 @@ final class JekyllPolyglotAdapterV1_0 extends AbstractJekyllAdapter
         ));
 
         if (count($found) > 1) {
-            throw new ConflictException("Ambiguous polyglot page: $id [$language]");
+            throw new ConflictException(
+                "Mehrere Dateien beanspruchen dieselbe Seiten-URL ($id [$language]): "
+                . implode(', ', $found)
+                . '. Eine Datei muss verschoben oder ihr permalink so geaendert werden, '
+                . 'dass die URLs eindeutig sind.',
+            );
         }
 
         return $found[0] ?? $candidates[0];
