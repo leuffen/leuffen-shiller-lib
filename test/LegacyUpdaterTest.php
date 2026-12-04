@@ -173,9 +173,15 @@ final class LegacyUpdaterTest extends TestCase
 
     public function testSkipsChmodForForeignOwner(): void
     {
-        $file = new class($this->root . '/foreign.txt') extends \Phore\FileSystem\PhoreFile {
-            public function isOwnedBy(?int $uid = null): bool { return false; }
-            public function chmod(int $mode): self { throw new RuntimeException('Must not chmod foreign file'); }
+        $file = new class ($this->root . '/foreign.txt') extends \Phore\FileSystem\PhoreFile {
+            public function isOwnedBy(?int $uid = null): bool
+            {
+                return false;
+            }
+            public function chmod(int $mode): self
+            {
+                throw new RuntimeException('Must not chmod foreign file');
+            }
         };
         $file->set_contents('content');
         $method = new ReflectionMethod(LegacyUpdater::class, 'ensureFilePermissions');
