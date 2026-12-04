@@ -60,6 +60,26 @@ final class PolyglotStructureTest extends TestCase
         }
     }
 
+    public function testExactFileLoadSurvivesDuplicateRootPage(): void
+    {
+        $this->put('index.md', "---\ntitle: Markdown home\n---\nMarkdown\n");
+        $this->put('index.html', "---\ntitle: HTML home\n---\nHTML\n");
+        $site = $this->site();
+
+        self::assertSame('index.md', $site->getDocumentByPath('index.md')->file?->path);
+        self::assertSame('Markdown home', $site->getDocumentByPath('index.md')->header['title']);
+        self::assertSame('index.html', $site->getDocumentByPath('index.html')->file?->path);
+        self::assertSame('HTML home', $site->getDocumentByPath('index.html')->header['title']);
+
+        try {
+            $this->site()->getPage('/');
+            self::fail('Ambiguous page-ID lookup was accepted');
+        } catch (ConflictException $exception) {
+            self::assertStringContainsString('index.md', $exception->getMessage());
+            self::assertStringContainsString('index.html', $exception->getMessage());
+        }
+    }
+
     public function testLanguageDefaultsToGermanOnly(): void
     {
         $this->put('.shiller.yml', "version: 1.0\nadapter: jekyll-polyglot:1.0\n");
