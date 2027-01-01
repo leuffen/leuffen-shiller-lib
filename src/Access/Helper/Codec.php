@@ -4,38 +4,55 @@ declare(strict_types=1);
 
 namespace Leuffen\Shiller\Access\Helper;
 
+use DateTimeImmutable;
 use Leuffen\Shiller\Access\Exception\ConfigurationException;
 use Leuffen\Shiller\Access\Exception\StorageException;
 use Leuffen\Shiller\Access\Exception\ValidationException;
+use Symfony\Component\Yaml\Exception\DumpException;
+use Symfony\Component\Yaml\Exception\ParseException;
+use Symfony\Component\Yaml\Yaml;
 
 final class Codec
 {
+    /** Liest Website-Daten und Front Matter mit dem Dateipfad im Parserfehler. */
     public static function yaml(string $content, string $path = ''): array
     {
-        set_error_handler(static function (int $severity, string $message) use ($path): never {
-            $diagnostic = str_replace('during parsing', "during parsing file: '$path'", $message, $replacements);
-            throw new ConfigurationException($replacements > 0 ? $diagnostic : "Invalid YAML file: '$path'; $message");
-        });
         try {
-            $value = yaml_parse($content);
-        } finally {
-            restore_error_handler();
+            $value = Yaml::parse($content, Yaml::PARSE_DATETIME | Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE);
+        } catch (ParseException $error) {
+            throw new ConfigurationException("Invalid YAML file: '$path'; " . $error->getMessage(), 0, $error);
         }
+
         if (!is_array($value)) {
             throw new ConfigurationException("Invalid YAML: $path");
         }
 
+        // Kalenderdaten wie Urlaubsgrenzen bleiben Strings statt Unix-Zeitstempeln.
+        array_walk_recursive($value, static function (mixed &$item): void {
+            if ($item instanceof DateTimeImmutable) {
+                $item = $item->format(match ($item->format('H:i:s.uP')) {
+                    '00:00:00.000000+00:00' => 'Y-m-d',
+                    default => $item->format('u') === '000000' ? DATE_ATOM : 'Y-m-d\TH:i:s.uP',
+                });
+            }
+        });
+
         return $value;
     }
 
+    /** Quotiert Stringwerte, damit Jekyll auch Uhrzeiten als Text einliest. */
     public static function emitYaml(array $value): string
     {
-        $output = yaml_emit($value, YAML_UTF8_ENCODING, YAML_LN_BREAK);
-        if (!is_string($output)) {
-            throw new StorageException('Cannot encode YAML');
+        try {
+            return Yaml::dump(
+                $value,
+                inline: 20,
+                indent: 2,
+                flags: Yaml::DUMP_FORCE_DOUBLE_QUOTES_ON_VALUES | Yaml::DUMP_EXCEPTION_ON_INVALID_TYPE,
+            );
+        } catch (DumpException $error) {
+            throw new StorageException('Cannot encode YAML: ' . $error->getMessage(), 0, $error);
         }
-
-        return preg_replace('/^---\s*\n|\.\.\.\s*\n?$/m', '', $output) ?? $output;
     }
 
     public static function frontMatter(string $content, string $path): array

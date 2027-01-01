@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Leuffen\Shiller\Access\Helper\Codec;
 use Leuffen\Shiller\Automation\ShillerAutomation;
 use Leuffen\Shiller\Automation\ShillerAutomationFactory;
 use Leuffen\Shiller\Automation\ShillerCli;
@@ -339,7 +340,7 @@ final class ShillerAutomationTest extends TestCase
                 ],
             ],
         ];
-        phore_file($this->dir . '/site/.shiller.yml')->set_contents(yaml_emit($config));
+        phore_file($this->dir . '/site/.shiller.yml')->set_contents(Codec::emitYaml($config));
 
         $previousDirectory = getcwd();
         self::assertNotFalse($previousDirectory);
