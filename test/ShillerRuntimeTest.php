@@ -66,7 +66,7 @@ final class ShillerRuntimeTest extends TestCase
         $page->save();
 
         $this->assertStringContainsString(
-            'title: Neu',
+            'title: "Neu"',
             (string) file_get_contents($this->dir . '/home/home.de.md'),
         );
         $this->assertTrue($site->pages()->root->data->hasChildren);
